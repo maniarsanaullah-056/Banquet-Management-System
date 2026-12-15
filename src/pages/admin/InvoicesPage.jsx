@@ -157,7 +157,7 @@ export default function InvoicesPage() {
                       {bookingPayments.map((p) => (
                         <Stack key={p.id} direction="row" justifyContent="space-between" sx={{ fontSize: 14 }}>
                           <Typography variant="body2" color="text.secondary">{formatDate(p.date)} • {p.method} ({p.type})</Typography>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{formatCurrency(p.amount)}</Typography>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{formatCurrency(p.type === 'refund' ? -p.amount : p.amount)}</Typography>
                         </Stack>
                       ))}
                     </Stack>
@@ -167,7 +167,7 @@ export default function InvoicesPage() {
                   <Box sx={{ p: 2.5, borderRadius: 2, bgcolor: (t) => t.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#FAF7F4', border: '1px solid', borderColor: 'divider' }}>
                     <Stack spacing={1}>
                       <Stack direction="row" justifyContent="space-between"><Typography color="text.secondary">Total Amount</Typography><Typography sx={{ fontWeight: 600 }}>{formatCurrency(fin.total)}</Typography></Stack>
-                      <Stack direction="row" justifyContent="space-between"><Typography color="text.secondary">Total Paid</Typography><Typography sx={{ fontWeight: 600, color: 'success.main' }}>{formatCurrency(fin.paid)}</Typography></Stack>
+                      <Stack direction="row" justifyContent="space-between"><Typography color="text.secondary">Net Paid</Typography><Typography sx={{ fontWeight: 600, color: 'success.main' }}>{formatCurrency(fin.paid)}</Typography></Stack>
                       <Divider />
                       <Stack direction="row" justifyContent="space-between"><Typography sx={{ fontWeight: 700 }}>Remaining Balance</Typography><Typography sx={{ fontWeight: 800, color: fin.remaining > 0 ? 'warning.main' : 'success.main' }}>{formatCurrency(fin.remaining)}</Typography></Stack>
                     </Stack>

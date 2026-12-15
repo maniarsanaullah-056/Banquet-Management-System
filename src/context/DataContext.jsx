@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import dayjs from 'dayjs';
 import { storage, STORAGE_KEYS, initializeStorage, resetDemoData } from '../services/localStorage';
 import { createId, createBookingReference } from '../utils/id';
-import { getBookingFinancials, hasBookingConflict } from '../utils/calculations';
+import { getBookingFinancials, hasBookingConflict, sumPayments } from '../utils/calculations';
 
 const DataContext = createContext(null);
 
@@ -231,9 +231,13 @@ export function DataProvider({ children }) {
     if (!booking) throw new Error('Booking not found.');
     const payments = storage.getCollection(STORAGE_KEYS.PAYMENTS);
     const financials = getBookingFinancials(booking, payments);
-    const amount = Number(payment.amount);
-    if (amount <= 0) throw new Error('Payment amount must be greater than 0.');
-    if (payment.type !== 'refund' && amount > financials.remaining) {
+    const amount = Math.round(Number(payment.amount) * 100) / 100;
+    if (!Number.isFinite(amount) || amount <= 0) throw new Error('Payment amount must be greater than 0.');
+    if (payment.type === 'refund') {
+      if (amount > financials.paid) {
+        throw new Error(`Refund exceeds the available paid amount (${Math.max(financials.paid, 0)}).`);
+      }
+    } else if (amount > financials.remaining) {
       throw new Error(`Payment exceeds remaining balance (${financials.remaining}).`);
     }
     const newPayment = {
@@ -252,8 +256,14 @@ export function DataProvider({ children }) {
   }, [persist]);
 
   const deletePayment = useCallback((id) => {
-    const payments = storage.getCollection(STORAGE_KEYS.PAYMENTS).filter((p) => p.id !== id);
-    persist(STORAGE_KEYS.PAYMENTS, payments);
+    const payments = storage.getCollection(STORAGE_KEYS.PAYMENTS);
+    const payment = payments.find((p) => p.id === id);
+    if (!payment) return;
+    const remainingPayments = payments.filter((p) => p.id !== id);
+    if (payment.type !== 'refund' && sumPayments(remainingPayments, payment.bookingId) < 0) {
+      throw new Error('Delete the related refunds before deleting this payment.');
+    }
+    persist(STORAGE_KEYS.PAYMENTS, remainingPayments);
   }, [persist]);
 
   /* ---------- Expenses ---------- */
