@@ -36,8 +36,8 @@ export default function PaymentsPage() {
     return { received, outstanding, count: payments.length };
   }, [payments, rows]);
 
-  const openDialog = (bookingId = '') => {
-    setForm({ bookingId, amount: '', method: 'Cash', type: 'advance', date: dayjs().format('YYYY-MM-DD'), reference: '', notes: '' });
+  const openDialog = (bookingId = '', type = 'advance') => {
+    setForm({ bookingId, amount: '', method: 'Cash', type, date: dayjs().format('YYYY-MM-DD'), reference: '', notes: '' });
     setError('');
     setOpen(true);
   };
@@ -48,7 +48,7 @@ export default function PaymentsPage() {
     if (!form.amount || Number(form.amount) <= 0) return setError('Amount must be greater than 0.');
     try {
       addPayment(form);
-      notify('Payment recorded successfully.');
+      notify(form.type === 'refund' ? 'Refund recorded successfully.' : 'Payment recorded successfully.');
       setOpen(false);
     } catch (err) {
       setError(err.message || 'Failed to record payment.');
@@ -57,12 +57,28 @@ export default function PaymentsPage() {
 
   const selectedBooking = bookings.find((b) => b.id === form.bookingId);
   const selectedFin = selectedBooking ? getBookingFinancials(selectedBooking, payments) : null;
+  const isRefund = form.type === 'refund';
+
+  const changePaymentType = (type) => {
+    const bookingId = type !== 'refund' && selectedBooking?.status === 'cancelled' ? '' : form.bookingId;
+    setForm({ ...form, type, bookingId });
+    setError('');
+  };
+
+  const removePayment = (id) => {
+    try {
+      deletePayment(id);
+      notify('Payment deleted.');
+    } catch (err) {
+      notify(err.message || 'Failed to delete payment.', 'error');
+    }
+  };
 
   return (
     <Box>
       <PageHeader
         title="Payments"
-        subtitle="Record advances, partial payments, and full payments. Balances update automatically."
+        subtitle="Record payments and refunds. Balances update automatically."
         action={<Button variant="contained" startIcon={<Plus size={18} />} onClick={() => openDialog()}>Record Payment</Button>}
       />
 
@@ -100,7 +116,11 @@ export default function PaymentsPage() {
                     <TableCell sx={{ color: fin.remaining > 0 ? 'warning.main' : 'text.secondary', fontWeight: 600 }}>{formatCurrency(fin.remaining)}</TableCell>
                     <TableCell><StatusChip status={fin.paymentStatus} type="payment" /></TableCell>
                     <TableCell align="right">
-                      <Button size="small" variant="outlined" onClick={() => openDialog(b.id)} disabled={fin.remaining <= 0}>Add Payment</Button>
+                      {fin.remaining <= 0 && fin.paid > 0 ? (
+                        <Button size="small" variant="outlined" onClick={() => openDialog(b.id, 'refund')}>Record Refund</Button>
+                      ) : (
+                        <Button size="small" variant="outlined" onClick={() => openDialog(b.id)} disabled={fin.remaining <= 0}>Add Payment</Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -143,7 +163,7 @@ export default function PaymentsPage() {
                         <TableCell>{p.method}</TableCell>
                         <TableCell>{p.reference || '-'}</TableCell>
                         <TableCell sx={{ fontWeight: 700, color: p.type === 'refund' ? 'error.main' : 'success.main' }}>{p.type === 'refund' ? '-' : ''}{formatCurrency(p.amount)}</TableCell>
-                        <TableCell align="right"><Button size="small" color="error" onClick={() => { deletePayment(p.id); notify('Payment deleted.'); }}>Delete</Button></TableCell>
+                        <TableCell align="right"><Button size="small" color="error" onClick={() => removePayment(p.id)}>Delete</Button></TableCell>
                       </TableRow>
                     );
                   })}
@@ -158,10 +178,15 @@ export default function PaymentsPage() {
         <DialogTitle sx={{ fontWeight: 700 }}>Record Payment</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2.5} sx={{ mt: 1 }}>
+            <TextField select label="Payment Type" value={form.type} onChange={(e) => changePaymentType(e.target.value)} fullWidth>
+              {types.map((t) => <MenuItem key={t} value={t} sx={{ textTransform: 'capitalize' }}>{t}</MenuItem>)}
+            </TextField>
             <TextField select label="Booking *" value={form.bookingId} onChange={(e) => setForm({ ...form, bookingId: e.target.value })} fullWidth>
-              {bookingOptions.map((b) => {
+              {(isRefund ? bookings : bookingOptions).map((b) => {
                 const fin = getBookingFinancials(b, payments);
-                return <MenuItem key={b.id} value={b.id}>{b.reference} — {b.customerName} (Remaining: {formatCurrency(fin.remaining)})</MenuItem>;
+                const balanceLabel = isRefund ? 'Refundable' : 'Remaining';
+                const balance = isRefund ? Math.max(fin.paid, 0) : fin.remaining;
+                return <MenuItem key={b.id} value={b.id}>{b.reference} — {b.customerName} ({balanceLabel}: {formatCurrency(balance)})</MenuItem>;
               })}
             </TextField>
             {selectedFin && (
@@ -173,9 +198,6 @@ export default function PaymentsPage() {
             <TextField select label="Payment Method" value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })} fullWidth>
               {methods.map((m) => <MenuItem key={m} value={m}>{m}</MenuItem>)}
             </TextField>
-            <TextField select label="Payment Type" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} fullWidth>
-              {types.map((t) => <MenuItem key={t} value={t} sx={{ textTransform: 'capitalize' }}>{t}</MenuItem>)}
-            </TextField>
             <TextField label="Payment Date" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} InputLabelProps={{ shrink: true }} fullWidth />
             <TextField label="Transaction Reference" value={form.reference} onChange={(e) => setForm({ ...form, reference: e.target.value })} fullWidth />
             <TextField label="Notes" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} fullWidth multiline minRows={2} />
@@ -184,7 +206,7 @@ export default function PaymentsPage() {
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setOpen(false)} color="inherit">Cancel</Button>
-          <Button onClick={save} variant="contained">Save Payment</Button>
+          <Button onClick={save} variant="contained">{isRefund ? 'Save Refund' : 'Save Payment'}</Button>
         </DialogActions>
       </Dialog>
     </Box>

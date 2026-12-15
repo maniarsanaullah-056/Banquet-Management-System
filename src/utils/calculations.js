@@ -1,18 +1,22 @@
 import dayjs from 'dayjs';
 
 export const sumPayments = (payments = [], bookingId) => {
-  return payments
-    .filter((p) => p.bookingId === bookingId && p.type !== 'refund')
-    .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const netPaisa = payments
+    .filter((p) => p.bookingId === bookingId)
+    .reduce((sum, p) => {
+      const amountPaisa = Math.round(Number(p.amount || 0) * 100);
+      return sum + (p.type === 'refund' ? -amountPaisa : amountPaisa);
+    }, 0);
+  return netPaisa / 100;
 };
 
 export const getBookingFinancials = (booking, payments = []) => {
   const total = Number(booking?.totalAmount || 0);
   const paid = sumPayments(payments, booking?.id);
-  const remaining = Math.max(total - paid, 0);
+  const remaining = Math.max(Math.round(total * 100) - Math.round(paid * 100), 0) / 100;
   let paymentStatus = 'unpaid';
   if (paid <= 0) paymentStatus = 'unpaid';
-  else if (paid < total) paymentStatus = 'partial';
+  else if (remaining > 0) paymentStatus = 'partial';
   else paymentStatus = 'paid';
   return { total, paid, remaining, paymentStatus };
 };
