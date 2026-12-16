@@ -1,33 +1,41 @@
-# React + Vite
+# Banquet Booking & Management System
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A web app for managing banquet hall reservations. Customers can browse halls, request a booking, and track its status. Banquet staff can confirm reservations, schedule events, record payments and refunds, and print invoices from the admin dashboard.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Customer website:** Browse halls and facilities, submit booking requests, check booking status by reference, and send inquiries or feedback.
+- **Admin dashboard:** Review pending bookings, confirm or cancel reservations, manage halls and customers, view the event calendar, and respond to messages through the Customer Inbox.
+- **Payments and reporting:** Record payments and refunds, track outstanding balances, print invoices, and review expenses and reports.
 
-## React Compiler
+A refund reduces the net amount paid and recalculates the balance. For example, recording a PKR 25,000 refund on a fully paid PKR 150,000 booking changes the amount paid to PKR 125,000 and the remaining balance to PKR 25,000.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tech stack
 
-## Expanding the Oxlint configuration
+The frontend uses React, Vite, Material UI, FullCalendar, and Recharts. It connects to a separate Express API backed by MongoDB. The API handles bookings, admin sessions, contact messages, and feedback.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Run locally
 
-## Run with the Express and MongoDB backend
+1. In the separate backend project, configure `MONGODB_URI` in `.env` and run `npm run dev`. The API defaults to port **5000**. Provision an admin account with `npm run admin:create` in the backend project.
+2. In this frontend repo, run:
 
-1. In the separate backend folder, set the MongoDB URI in `.env` and run `npm run dev`. Its default port is **5000**.
-2. In this React project, run `npm ci` then `npm run dev`. Vite forwards browser requests under `/api` to the backend. Use the exact React origin printed by Vite for the backend's `FRONTEND_ORIGIN`.
-3. Sign in at `/admin/login` with the server account provisioned by `npm run admin:create` in the backend folder. Add an active hall in **Hall Management** if the MongoDB database is empty.
-4. Open `/booking` in a separate browser session and submit a request. Open **All Bookings** or **Pending Bookings** in the admin session to see it. Use **Refresh** to load the list immediately.
+   ```bash
+   npm ci
+   npm run dev
+   ```
 
-If Express uses a different address, set `BANQUET_API_TARGET` in this frontend's `.env.local` to the backend origin and restart Vite. For example:
+3. Open the URL Vite prints. Set the backend's `FRONTEND_ORIGIN` to that exact origin. Vite forwards requests under `/api` to Express. If the API runs at a different address, set `BANQUET_API_TARGET` in this repo's `.env.local` and restart Vite:
 
-```dotenv
-BANQUET_API_TARGET=http://127.0.0.1:5001
-```
+   ```dotenv
+   BANQUET_API_TARGET=http://127.0.0.1:5001
+   ```
 
-For a production build, run `npm run build` and `npm start` in this folder, or use a web server that forwards `/api` to Express. Set the backend's allowed origin to the website's origin and enable secure cookies when serving through HTTPS.
+4. Sign in at `/admin/login` and add an active hall in **Hall Management** if the database is empty. In a separate browser session, submit a request at `/booking`, then check **Pending Bookings** in the admin dashboard. Use **Refresh** to load it immediately.
 
-Booking data and admin sessions now come from Express. Contact messages and feedback also go to Express, and **Customer Inbox** uses the backend admin session. To retain earlier browser records, download **Export Old Browser Data** in Settings and use the backend's legacy import command. The previous SQLite inbox file can also be passed to that importer.
+## Build and serve
+
+Run `npm run build` and then `npm start`, or serve the build with a web server that forwards `/api` to Express. Set the backend's allowed origin to the deployed website's origin and enable secure cookies when serving over HTTPS.
+
+## Import older records
+
+In admin **Settings**, use **Export Old Browser Data** and pass the export to the backend's legacy importer. The importer also accepts the previous SQLite inbox file.
