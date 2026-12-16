@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, Chip, Rating, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { Alert, Box, Button, Card, CardContent, Chip, Rating, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { RefreshCw } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
 import PageHeader from '../../components/common/PageHeader';
@@ -10,29 +10,23 @@ import { formatDate } from '../../utils/formatters';
 export default function CustomerInboxPage() {
   const [tab, setTab] = useState('messages');
   const [entries, setEntries] = useState(null);
-  const [password, setPassword] = useState('');
-  const [working, setWorking] = useState(false);
+  const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const [legacy] = useState(() => storage.getCollection(STORAGE_KEYS.CONTACT_MESSAGES)
     .filter((entry) => entry && typeof entry.message === 'string')
     .map((entry) => ({ ...entry, type: 'messages', legacy: true })));
 
-  const refresh = async (event) => {
-    event.preventDefault();
-    setError('');
-    setWorking(true);
-    try {
-      const inbox = await loadCustomerInbox(password);
-      setEntries(inbox.entries);
-    } catch (failure) {
-      setEntries(null);
-      setError(failure.message);
-    } finally {
-      setWorking(false);
-    }
-  };
+  useEffect(() => {
+    const controller = new AbortController();
+    loadCustomerInbox(controller.signal)
+      .then((inbox) => { if (!controller.signal.aborted) setEntries({ revision, list: inbox.entries }); })
+      .catch((failure) => { if (!controller.signal.aborted) setError({ revision, message: failure.message }); });
+    return () => controller.abort();
+  }, [revision]);
 
-  const rows = [...(entries || []), ...legacy]
+  const currentError = error?.revision === revision ? error.message : '';
+  const working = entries?.revision !== revision && !currentError;
+  const rows = [...(entries?.list || []), ...legacy]
     .filter((entry) => entry.type === tab)
     .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 
@@ -42,22 +36,13 @@ export default function CustomerInboxPage() {
       <Stack spacing={2.5}>
         <Card>
           <CardContent>
-            <Stack component="form" direction={{ xs: 'column', sm: 'row' }} spacing={2} onSubmit={refresh}>
-              {entries === null && (
-                <TextField
-                  required type="password" label="Inbox Password" value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="off" size="small"
-                />
-              )}
-              <Button
-                type="submit" variant="contained" disabled={working}
-                startIcon={entries !== null ? <RefreshCw size={16} /> : undefined}
-              >
-                {working ? 'Loading…' : entries === null ? 'Open Shared Inbox' : 'Refresh Inbox'}
-              </Button>
-            </Stack>
-            {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
+            <Button
+              variant="contained" disabled={working}
+              startIcon={<RefreshCw size={16} />} onClick={() => setRevision((version) => version + 1)}
+            >
+              {working ? 'Loading…' : 'Refresh Inbox'}
+            </Button>
+            {currentError && <Alert severity="error" sx={{ mt: 2 }}>{currentError}</Alert>}
           </CardContent>
         </Card>
         <Tabs value={tab} onChange={(_, value) => setTab(value)} aria-label="Inbox sections">
@@ -67,7 +52,7 @@ export default function CustomerInboxPage() {
         {rows.length === 0 && (
           <EmptyState
             title={tab === 'messages' ? 'No messages to display' : 'No feedback to display'}
-            description={entries === null ? 'Open the shared inbox to check for customer submissions.' : 'New customer submissions will appear here.'}
+            description={working ? 'Checking for customer submissions.' : 'New customer submissions will appear here.'}
           />
         )}
         {rows.map((entry, index) => (

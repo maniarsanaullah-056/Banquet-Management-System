@@ -22,6 +22,7 @@ export default function PaymentsPage() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ bookingId: '', amount: '', method: 'Cash', type: 'advance', date: dayjs().format('YYYY-MM-DD'), reference: '', notes: '' });
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const bookingOptions = useMemo(() => bookings.filter((b) => b.status !== 'cancelled'), [bookings]);
 
@@ -42,16 +43,20 @@ export default function PaymentsPage() {
     setOpen(true);
   };
 
-  const save = () => {
+  const save = async () => {
+    if (saving) return;
     setError('');
     if (!form.bookingId) return setError('Please select a booking.');
     if (!form.amount || Number(form.amount) <= 0) return setError('Amount must be greater than 0.');
+    setSaving(true);
     try {
-      addPayment(form);
+      await addPayment(form);
       notify(form.type === 'refund' ? 'Refund recorded successfully.' : 'Payment recorded successfully.');
       setOpen(false);
     } catch (err) {
       setError(err.message || 'Failed to record payment.');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -65,9 +70,9 @@ export default function PaymentsPage() {
     setError('');
   };
 
-  const removePayment = (id) => {
+  const removePayment = async (id) => {
     try {
-      deletePayment(id);
+      await deletePayment(id);
       notify('Payment deleted.');
     } catch (err) {
       notify(err.message || 'Failed to delete payment.', 'error');
@@ -206,7 +211,7 @@ export default function PaymentsPage() {
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setOpen(false)} color="inherit">Cancel</Button>
-          <Button onClick={save} variant="contained">{isRefund ? 'Save Refund' : 'Save Payment'}</Button>
+          <Button onClick={save} variant="contained" disabled={saving}>{isRefund ? 'Save Refund' : 'Save Payment'}</Button>
         </DialogActions>
       </Dialog>
     </Box>

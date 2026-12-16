@@ -3,6 +3,7 @@ import { Menu as MenuIcon, Moon, Sun, ExternalLink, LogOut, User } from 'lucide-
 import { useState } from 'react';
 import { useLocation, useNavigate, Link as RouterLink } from 'react-router-dom';
 import { useThemeMode } from '../../context/ThemeModeContext';
+import { useNotification } from '../../context/NotificationContext';
 import { useAuth } from '../../context/AuthContext';
 
 const titles = {
@@ -35,16 +36,21 @@ export default function AdminNavbar({ onMenuClick }) {
   const { mode, toggleMode } = useThemeMode();
   const { admin, logout } = useAuth();
   const navigate = useNavigate();
+  const { notify } = useNotification();
   const location = useLocation();
   const [anchorEl, setAnchorEl] = useState(null);
 
   const title = getTitle(location.pathname, location.search);
   const initials = (admin?.name || 'A').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setAnchorEl(null);
-    logout();
-    navigate('/admin/login');
+    try {
+      await logout();
+      navigate('/admin/login', { replace: true });
+    } catch (error) {
+      notify(error.message, 'error');
+    }
   };
 
   return (

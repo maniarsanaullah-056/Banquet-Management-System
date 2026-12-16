@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Alert, Box, Button, Card, CardContent, Checkbox, Container, FormControl, FormControlLabel, FormGroup, FormHelperText,
@@ -10,7 +10,7 @@ import { useData } from '../../context/DataContext';
 import { useNotification } from '../../context/NotificationContext';
 import { validateBooking } from '../../utils/validation';
 import { formatCurrency, formatTime } from '../../utils/formatters';
-import { hasBookingConflict } from '../../utils/calculations';
+import { api } from '../../services/api';
 import EventTimeField from '../../components/common/EventTimeField';
 
 const eventTypes = ['Wedding Reception', 'Walima', 'Mehndi', 'Mayun', 'Engagement', 'Birthday Party', 'Corporate Event', 'Seminar / Conference', 'Family Gathering', 'Other'];
@@ -23,42 +23,48 @@ const initial = {
   eventDate: '', startTime: '', endTime: '', guestCount: '',
   foodRequirements: '', cateringRequirements: '', decorationRequirements: '',
   stageRequirements: '', parkingRequirements: '', specialInstructions: '',
-  additionalFacilities: [], totalAmount: '',
+  additionalFacilities: [],
 };
 
 export default function BookingPage() {
-  const { halls, bookings, addBooking } = useData();
+  const { publicHalls: halls, dataLoading, dataError, requestBooking } = useData();
   const { notify } = useNotification();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [form, setForm] = useState(initial);
+  const [form, setForm] = useState(() => ({ ...initial, hallId: searchParams.get('hallId') || '' }));
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
-
-  const activeHalls = useMemo(() => halls.filter((h) => h.isActive), [halls]);
-  const selectedHall = useMemo(() => halls.find((h) => h.id === form.hallId) || null, [halls, form.hallId]);
-
-  useEffect(() => {
-    const hallId = searchParams.get('hallId');
-    if (hallId && halls.some((h) => h.id === hallId)) {
-      setForm((f) => ({ ...f, hallId }));
-    }
-  }, [searchParams, halls]);
+  const [availability, setAvailability] = useState(null);
+  const selectedHall = halls.find((hall) => hall.id === form.hallId);
+  const hallId = selectedHall?.id;
+  const { eventDate, startTime, endTime } = form;
+  const slotQuery = hallId && eventDate && startTime && endTime > startTime
+    ? new URLSearchParams({ hallId, eventDate, startTime, endTime }).toString()
+    : '';
+  const conflict = availability?.query === slotQuery && availability.available === false;
 
   useEffect(() => {
-    if (selectedHall) {
-      setForm((f) => ({ ...f, totalAmount: f.totalAmount || String(selectedHall.pricePerEvent), cateringRequirements: f.cateringRequirements || (selectedHall.cateringOptions?.[0] || ''), decorationRequirements: f.decorationRequirements || (selectedHall.decorationOptions?.[0] || '') }));
-    }
-  }, [selectedHall?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const conflict = useMemo(() => {
-    if (!form.hallId || !form.eventDate || !form.startTime || !form.endTime) return false;
-    return hasBookingConflict(bookings, { hallId: form.hallId, eventDate: form.eventDate, startTime: form.startTime, endTime: form.endTime });
-  }, [bookings, form.hallId, form.eventDate, form.startTime, form.endTime]);
+    if (!slotQuery) return undefined;
+    const request = new AbortController();
+    api(`/availability?${slotQuery}`, { signal: request.signal })
+      .then(({ available }) => { if (!request.signal.aborted) setAvailability({ query: slotQuery, available }); })
+      .catch(() => {
+        // The booking endpoint checks the current slot again when submitted.
+      });
+    return () => request.abort();
+  }, [slotQuery]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setForm((f) => ({ ...f, [name]: value }));
+    setForm((f) => {
+      if (name !== 'hallId') return { ...f, [name]: value };
+      const hall = halls.find((item) => item.id === value);
+      return {
+        ...f, hallId: value,
+        cateringRequirements: hall?.cateringOptions?.[0] || '',
+        decorationRequirements: hall?.decorationOptions?.[0] || '',
+      };
+    });
     setErrors((prev) => ({ ...prev, [name]: undefined, conflict: undefined }));
   };
 
@@ -69,11 +75,13 @@ export default function BookingPage() {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const { valid, errors: nextErrors, normalized } = validateBooking(form, { hall: selectedHall, bookings });
+    if (submitting) return;
+    const bookingForm = { ...form, hallId: hallId || '', totalAmount: selectedHall?.pricePerEvent };
+    const { valid, errors: nextErrors, normalized } = validateBooking(bookingForm, { hall: selectedHall });
     const payload = {
-      ...form,
+      ...bookingForm,
       eventDate: normalized?.eventDate || form.eventDate,
       startTime: normalized?.startTime || form.startTime,
       endTime: normalized?.endTime || form.endTime,
@@ -88,10 +96,12 @@ export default function BookingPage() {
     }
     setSubmitting(true);
     try {
-      const booking = addBooking({ ...payload, status: 'pending' });
+      const booking = await requestBooking(payload);
       notify('Booking request submitted successfully.', 'success');
       navigate(`/booking/success/${booking.reference}`, { state: { booking } });
     } catch (err) {
+      if (err.fields?.length) setErrors(Object.fromEntries(err.fields.map(({ field, message }) => [field, message])));
+      if (err.status === 409) setErrors((prev) => ({ ...prev, conflict: err.message }));
       notify(err.message || 'Failed to submit booking.', 'error');
     } finally {
       setSubmitting(false);
@@ -136,9 +146,11 @@ export default function BookingPage() {
 
                   <Typography variant="h6" sx={{ fontWeight: 700, mt: 4, mb: 2.5 }}>Event Details</Typography>
                   <Grid container spacing={2.5}>
+                    {dataError && <Grid size={12}><Alert severity="error">{dataError}</Alert></Grid>}
+                    {!dataLoading && !dataError && !halls.length && <Grid size={12}><Alert severity="info">No halls are available for booking yet.</Alert></Grid>}
                     <Grid size={{ xs: 12, sm: 6 }}>
-                      <TextField select fullWidth label="Select Hall *" name="hallId" value={form.hallId} onChange={handleChange} error={!!errors.hallId} helperText={errors.hallId}>
-                        {activeHalls.map((h) => <MenuItem key={h.id} value={h.id}>{h.name} ({h.capacity} guests)</MenuItem>)}
+                      <TextField select fullWidth label="Select Hall *" name="hallId" value={hallId || ''} disabled={dataLoading || !halls.length} onChange={handleChange} error={!!errors.hallId} helperText={errors.hallId}>
+                        {halls.map((h) => <MenuItem key={h.id} value={h.id}>{h.name} ({h.capacity} guests)</MenuItem>)}
                       </TextField>
                     </Grid>
                     <Grid size={{ xs: 12, sm: 6 }}>
@@ -188,7 +200,7 @@ export default function BookingPage() {
                       </TextField>
                     </Grid>
                     <Grid size={{ xs: 12, sm: 6 }}>
-                      <TextField fullWidth label="Estimated Total Amount (PKR) *" name="totalAmount" type="number" value={form.totalAmount} onChange={handleChange} error={!!errors.totalAmount} helperText={errors.totalAmount || 'Based on selected hall. Final amount may be confirmed by admin.'} InputProps={{ startAdornment: <InputAdornment position="start">PKR</InputAdornment> }} />
+                      <TextField fullWidth label="Estimated Total Amount (PKR) *" name="totalAmount" type="number" value={selectedHall?.pricePerEvent ?? ''} error={!!errors.totalAmount} helperText={errors.totalAmount || 'Based on selected hall. Final amount may be confirmed by admin.'} slotProps={{ input: { readOnly: true, startAdornment: <InputAdornment position="start">PKR</InputAdornment> } }} />
                     </Grid>
 
                     {selectedHall?.facilities?.length > 0 && (
@@ -211,7 +223,7 @@ export default function BookingPage() {
                   </Grid>
 
                   <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 4 }} alignItems={{ sm: 'center' }}>
-                    <Button type="submit" variant="contained" size="large" disabled={submitting} startIcon={<Send size={18} />} sx={{ px: 4 }}>
+                    <Button type="submit" variant="contained" size="large" disabled={submitting || dataLoading || !halls.length} startIcon={<Send size={18} />} sx={{ px: 4 }}>
                       {submitting ? 'Submitting...' : 'Submit Booking Request'}
                     </Button>
                     <Typography variant="body2" color="text.secondary">By submitting, you agree to be contacted by our team for confirmation.</Typography>
@@ -238,7 +250,7 @@ export default function BookingPage() {
                       <Box sx={{ pt: 1.5, mt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
                         <Stack direction="row" justifyContent="space-between">
                           <Typography sx={{ fontWeight: 600 }}>Estimated Total</Typography>
-                          <Typography sx={{ fontWeight: 800, color: 'primary.main' }}>{form.totalAmount ? formatCurrency(form.totalAmount) : '-'}</Typography>
+                          <Typography sx={{ fontWeight: 800, color: 'primary.main' }}>{selectedHall ? formatCurrency(selectedHall.pricePerEvent) : '-'}</Typography>
                         </Stack>
                       </Box>
                     </Stack>

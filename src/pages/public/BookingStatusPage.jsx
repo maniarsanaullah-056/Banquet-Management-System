@@ -1,55 +1,50 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Alert, Box, Button, Card, CardContent, Container, Grid, Stack, TextField, Typography } from '@mui/material';
 import { Search } from 'lucide-react';
-import { useData } from '../../context/DataContext';
+import { api } from '../../services/api';
 import { formatCurrency, formatDate, formatTime } from '../../utils/formatters';
 import StatusChip from '../../components/common/StatusChip';
-import { getBookingFinancials } from '../../utils/calculations';
 
 export default function BookingStatusPage() {
-  const { bookings, payments, getBookingByReference } = useData();
   const [searchParams] = useSearchParams();
   const [reference, setReference] = useState(searchParams.get('ref') || '');
   const [phone, setPhone] = useState(searchParams.get('phone') || '');
-  const [result, setResult] = useState(null);
-  const [searched, setSearched] = useState(false);
-  const [error, setError] = useState('');
+  const [lookup, setLookup] = useState(() => {
+    const ref = searchParams.get('ref');
+    const mobile = searchParams.get('phone');
+    return ref && mobile ? { reference: ref, phone: mobile } : null;
+  });
+  const [response, setResponse] = useState(null);
+  const [validationError, setValidationError] = useState('');
+  const responseForLookup = response?.lookup === lookup ? response : null;
+  const result = responseForLookup?.data?.booking;
+  const financials = responseForLookup?.data?.financials;
+  const searching = Boolean(lookup && !responseForLookup);
+  const error = validationError || responseForLookup?.error;
+  const requestRef = useRef(null);
 
-  const doSearch = (refVal = reference, phoneVal = phone) => {
-    setError('');
-    if (!refVal.trim() || !phoneVal.trim()) {
-      setError('Please enter both booking reference and mobile number.');
-      setResult(null);
-      setSearched(true);
+  useEffect(() => {
+    if (!lookup) return undefined;
+    const request = new AbortController();
+    requestRef.current = request;
+    api('/bookings/track', { method: 'POST', data: lookup, signal: request.signal })
+      .then((data) => { if (!request.signal.aborted) setResponse({ lookup, data }); })
+      .catch((failure) => { if (!request.signal.aborted) setResponse({ lookup, error: failure.message }); });
+    return () => request.abort();
+  }, [lookup]);
+
+  function doSearch(event) {
+    event.preventDefault();
+    requestRef.current?.abort();
+    if (!reference.trim() || !phone.trim()) {
+      setLookup(null);
+      setValidationError('Please enter both booking reference and mobile number.');
       return;
     }
-    const found = getBookingByReference(refVal.trim(), phoneVal.trim());
-    setResult(found);
-    setSearched(true);
-  };
-
-  useEffect(() => {
-    const ref = searchParams.get('ref');
-    const ph = searchParams.get('phone');
-    if (ref && ph) {
-      setReference(ref);
-      setPhone(ph);
-      doSearch(ref, ph);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // keep result in sync if bookings update
-  useEffect(() => {
-    if (searched && reference && phone) {
-      const found = getBookingByReference(reference, phone);
-      setResult(found);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bookings]);
-
-  const financials = result ? getBookingFinancials(result, payments) : null;
+    setValidationError('');
+    setLookup({ reference: reference.trim(), phone: phone.trim() });
+  }
 
   return (
     <Box>
@@ -65,7 +60,7 @@ export default function BookingStatusPage() {
 
       <Container maxWidth="md" sx={{ py: { xs: 5, md: 7 } }}>
         <Card sx={{ mb: 4 }}>
-          <CardContent sx={{ p: { xs: 2.5, md: 4 } }}>
+          <CardContent component="form" onSubmit={doSearch} sx={{ p: { xs: 2.5, md: 4 } }}>
             <Typography variant="h6" sx={{ fontWeight: 700, mb: 2.5 }}>Find Your Booking</Typography>
             <Grid container spacing={2}>
               <Grid size={{ xs: 12, sm: 6 }}>
@@ -76,15 +71,11 @@ export default function BookingStatusPage() {
               </Grid>
             </Grid>
             {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
-            <Button variant="contained" sx={{ mt: 2.5 }} startIcon={<Search size={18} />} onClick={() => doSearch()}>
-              Check Status
+            <Button variant="contained" sx={{ mt: 2.5 }} startIcon={<Search size={18} />} type="submit" disabled={searching}>
+              {searching ? 'Checking…' : 'Check Status'}
             </Button>
           </CardContent>
         </Card>
-
-        {searched && !result && !error && (
-          <Alert severity="warning">No booking found for the provided reference and phone number. Please check your details and try again.</Alert>
-        )}
 
         {result && (
           <Card>

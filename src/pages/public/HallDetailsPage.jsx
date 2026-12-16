@@ -1,24 +1,18 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useParams, Link as RouterLink } from 'react-router-dom';
-import { Box, Button, Card, CardContent, Chip, Container, Divider, Grid, Stack, Typography, Alert } from '@mui/material';
+import { Box, Button, Card, CardContent, Chip, Container, Grid, Stack, Typography, Alert, CircularProgress } from '@mui/material';
 import { Users, CheckCircle2, CalendarDays, MapPin, Clock } from 'lucide-react';
 import { useData } from '../../context/DataContext';
-import { formatCurrency, formatDate, formatTime } from '../../utils/formatters';
-import dayjs from 'dayjs';
+import { formatCurrency } from '../../utils/formatters';
 
 export default function HallDetailsPage() {
   const { id } = useParams();
-  const { halls, bookings } = useData();
+  const { publicHalls: halls, dataLoading, dataError } = useData();
   const hall = halls.find((h) => h.id === id);
   const [activeImage, setActiveImage] = useState(0);
 
-  const bookedSlots = useMemo(() => {
-    if (!hall) return [];
-    return bookings
-      .filter((b) => b.hallId === hall.id && b.status === 'confirmed' && dayjs(b.eventDate).isAfter(dayjs().subtract(1, 'day')))
-      .sort((a, b) => dayjs(a.eventDate).valueOf() - dayjs(b.eventDate).valueOf())
-      .slice(0, 8);
-  }, [bookings, hall]);
+  if (!hall && dataLoading) return <Container sx={{ py: 6 }}><CircularProgress /></Container>;
+  if (!hall && dataError) return <Container sx={{ py: 6 }}><Alert severity="error">{dataError}</Alert></Container>;
 
   if (!hall) {
     return (
@@ -179,21 +173,6 @@ export default function HallDetailsPage() {
                   Ask a Question
                 </Button>
 
-                <Divider sx={{ my: 3 }} />
-                <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1.5 }}>Upcoming Confirmed Bookings</Typography>
-                {bookedSlots.length === 0 ? (
-                  <Alert severity="success" variant="outlined">No confirmed bookings coming up. This hall has good availability.</Alert>
-                ) : (
-                  <Stack spacing={1.2}>
-                    {bookedSlots.map((b) => (
-                      <Box key={b.id} sx={{ p: 1.5, borderRadius: 2, bgcolor: (t) => t.palette.mode === 'dark' ? 'rgba(255,255,255,0.04)' : '#FAF7F4', border: '1px solid', borderColor: 'divider' }}>
-                        <Typography variant="body2" sx={{ fontWeight: 700 }}>{formatDate(b.eventDate)}</Typography>
-                        <Typography variant="caption" color="text.secondary">{formatTime(b.startTime)} - {formatTime(b.endTime)}</Typography>
-                      </Box>
-                    ))}
-                    <Typography variant="caption" color="text.secondary">These slots are already confirmed. Other times may be available on request.</Typography>
-                  </Stack>
-                )}
               </CardContent>
             </Card>
           </Grid>

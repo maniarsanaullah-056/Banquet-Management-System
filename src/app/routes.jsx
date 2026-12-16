@@ -16,7 +16,6 @@ const BookingStatusPage = lazy(() => import('../pages/public/BookingStatusPage')
 const ContactPage = lazy(() => import('../pages/public/ContactPage'));
 
 const AdminLoginPage = lazy(() => import('../pages/admin/AdminLoginPage'));
-const AdminSignupPage = lazy(() => import('../pages/admin/AdminSignupPage'));
 const DashboardPage = lazy(() => import('../pages/admin/DashboardPage'));
 const CalendarPage = lazy(() => import('../pages/admin/CalendarPage'));
 const BookingsPage = lazy(() => import('../pages/admin/BookingsPage'));
@@ -55,7 +54,7 @@ export default function AppRoutes() {
       </Route>
 
       <Route path="/admin/login" element={<AdminLoginPage />} />
-      <Route path="/admin/signup" element={<AdminSignupPage />} />
+      <Route path="/admin/signup" element={<Navigate to="/admin/login" replace />} />
 
       <Route
         path="/admin"

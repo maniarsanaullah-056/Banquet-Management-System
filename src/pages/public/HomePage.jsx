@@ -46,7 +46,7 @@ function SectionHeading({ eyebrow, title, subtitle, align = 'center', light = fa
 }
 
 export default function HomePage() {
-  const { halls } = useData();
+  const { publicHalls: halls } = useData();
   const featuredHalls = halls.filter((h) => h.isActive).slice(0, 3);
 
   return (
