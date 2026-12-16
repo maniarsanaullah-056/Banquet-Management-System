@@ -21,6 +21,7 @@ const DashboardPage = lazy(() => import('../pages/admin/DashboardPage'));
 const CalendarPage = lazy(() => import('../pages/admin/CalendarPage'));
 const BookingsPage = lazy(() => import('../pages/admin/BookingsPage'));
 const HallsManagementPage = lazy(() => import('../pages/admin/HallsManagementPage'));
+const CustomerInboxPage = lazy(() => import('../pages/admin/CustomerInboxPage'));
 const CustomersPage = lazy(() => import('../pages/admin/CustomersPage'));
 const PaymentsPage = lazy(() => import('../pages/admin/PaymentsPage'));
 const InvoicesPage = lazy(() => import('../pages/admin/InvoicesPage'));
@@ -70,6 +71,7 @@ export default function AppRoutes() {
         <Route path="bookings" element={<BookingsPage />} />
         <Route path="halls" element={<HallsManagementPage />} />
         <Route path="customers" element={<CustomersPage />} />
+        <Route path="inbox" element={<CustomerInboxPage />} />
         <Route path="payments" element={<PaymentsPage />} />
         <Route path="invoices" element={<InvoicesPage />} />
         <Route path="expenses" element={<ExpensesPage />} />
