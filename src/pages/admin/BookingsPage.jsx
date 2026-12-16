@@ -9,6 +9,7 @@ import dayjs from 'dayjs';
 import { useData } from '../../context/DataContext';
 import { useNotification } from '../../context/NotificationContext';
 import { getBookingFinancials } from '../../utils/calculations';
+import EventTimeField from '../../components/common/EventTimeField';
 import { formatCurrency, formatDate, formatTime } from '../../utils/formatters';
 import { validateBooking } from '../../utils/validation';
 import PageHeader from '../../components/common/PageHeader';
@@ -254,9 +255,13 @@ export default function BookingsPage() {
                 </TextField>
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth type="date" label="Event Date *" value={edit.eventDate} onChange={(e) => setEdit({ ...edit, eventDate: e.target.value })} InputLabelProps={{ shrink: true }} error={!!errors.eventDate} helperText={errors.eventDate} /></Grid>
-              <Grid size={{ xs: 12, sm: 4 }}><TextField fullWidth type="time" label="Start Time *" value={edit.startTime} onChange={(e) => setEdit({ ...edit, startTime: e.target.value })} InputLabelProps={{ shrink: true }} error={!!errors.startTime} helperText={errors.startTime} /></Grid>
-              <Grid size={{ xs: 12, sm: 4 }}><TextField fullWidth type="time" label="End Time *" value={edit.endTime} onChange={(e) => setEdit({ ...edit, endTime: e.target.value })} InputLabelProps={{ shrink: true }} error={!!errors.endTime} helperText={errors.endTime} /></Grid>
-              <Grid size={{ xs: 12, sm: 4 }}><TextField fullWidth type="number" label="Guest Count *" value={edit.guestCount} onChange={(e) => setEdit({ ...edit, guestCount: e.target.value })} error={!!errors.guestCount} helperText={errors.guestCount} /></Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <EventTimeField label="Event Start Time" name="startTime" value={edit.startTime} onChange={(e) => setEdit({ ...edit, startTime: e.target.value })} error={errors.startTime} />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}>
+                <EventTimeField label="Event End Time" name="endTime" value={edit.endTime} onChange={(e) => setEdit({ ...edit, endTime: e.target.value })} error={errors.endTime} />
+              </Grid>
+              <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth type="number" label="Guest Count *" value={edit.guestCount} onChange={(e) => setEdit({ ...edit, guestCount: e.target.value })} error={!!errors.guestCount} helperText={errors.guestCount} /></Grid>
               <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth type="number" label="Total Amount (PKR) *" value={edit.totalAmount} onChange={(e) => setEdit({ ...edit, totalAmount: e.target.value })} error={!!errors.totalAmount} helperText={errors.totalAmount} /></Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField select fullWidth label="Status" value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value })}>

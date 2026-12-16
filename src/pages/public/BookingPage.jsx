@@ -9,8 +9,9 @@ import dayjs from 'dayjs';
 import { useData } from '../../context/DataContext';
 import { useNotification } from '../../context/NotificationContext';
 import { validateBooking } from '../../utils/validation';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, formatTime } from '../../utils/formatters';
 import { hasBookingConflict } from '../../utils/calculations';
+import EventTimeField from '../../components/common/EventTimeField';
 
 const eventTypes = ['Wedding Reception', 'Walima', 'Mehndi', 'Mayun', 'Engagement', 'Birthday Party', 'Corporate Event', 'Seminar / Conference', 'Family Gathering', 'Other'];
 const foodOptions = ['None', 'Light Refreshments', 'Hi-Tea', 'Lunch', 'Dinner', 'Full Buffet', 'Custom Menu'];
@@ -141,15 +142,15 @@ export default function BookingPage() {
                       </TextField>
                     </Grid>
                     <Grid size={{ xs: 12, sm: 6 }}>
-                      <TextField fullWidth label="Event Date *" name="eventDate" type="date" value={form.eventDate} onChange={handleChange} error={!!errors.eventDate} helperText={errors.eventDate} InputLabelProps={{ shrink: true }} inputProps={{ min: dayjs().format('YYYY-MM-DD') }} />
+                      <TextField fullWidth label="Event Date *" name="eventDate" type="date" value={form.eventDate} onChange={handleChange} error={!!errors.eventDate} helperText={errors.eventDate} slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: dayjs().format('YYYY-MM-DD') } }} />
                     </Grid>
-                    <Grid size={{ xs: 12, sm: 4 }}>
-                      <TextField fullWidth label="Starting Time *" name="startTime" type="time" value={form.startTime} onChange={handleChange} error={!!errors.startTime} helperText={errors.startTime} InputLabelProps={{ shrink: true }} />
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                      <EventTimeField label="Event Start Time" name="startTime" value={form.startTime} onChange={handleChange} error={errors.startTime} />
                     </Grid>
-                    <Grid size={{ xs: 12, sm: 4 }}>
-                      <TextField fullWidth label="Ending Time *" name="endTime" type="time" value={form.endTime} onChange={handleChange} error={!!errors.endTime} helperText={errors.endTime} InputLabelProps={{ shrink: true }} />
+                    <Grid size={{ xs: 12, sm: 6 }}>
+                      <EventTimeField label="Event End Time" name="endTime" value={form.endTime} onChange={handleChange} error={errors.endTime} />
                     </Grid>
-                    <Grid size={{ xs: 12, sm: 4 }}>
+                    <Grid size={{ xs: 12, sm: 6 }}>
                       <TextField fullWidth label="Guest Count *" name="guestCount" type="number" value={form.guestCount} onChange={handleChange} error={!!errors.guestCount} helperText={errors.guestCount || (selectedHall ? `Max ${selectedHall.capacity} guests` : '')} inputProps={{ min: 1 }} />
                     </Grid>
                   </Grid>
@@ -232,7 +233,7 @@ export default function BookingPage() {
                       <Typography variant="body2" color="text.secondary">Capacity: {selectedHall.minGuests} - {selectedHall.capacity} guests</Typography>
                       <Typography variant="body2" color="text.secondary">Price: {formatCurrency(selectedHall.pricePerEvent)} per event</Typography>
                       {form.eventDate && <Typography variant="body2" color="text.secondary">Date: {dayjs(form.eventDate).format('DD MMM YYYY')}</Typography>}
-                      {form.startTime && form.endTime && <Typography variant="body2" color="text.secondary">Time: {form.startTime} - {form.endTime}</Typography>}
+                      {form.startTime && form.endTime && <Typography variant="body2" color="text.secondary">Time: {formatTime(form.startTime)} - {formatTime(form.endTime)}</Typography>}
                       {form.guestCount && <Typography variant="body2" color="text.secondary">Guests: {form.guestCount}</Typography>}
                       <Box sx={{ pt: 1.5, mt: 1, borderTop: '1px solid', borderColor: 'divider' }}>
                         <Stack direction="row" justifyContent="space-between">

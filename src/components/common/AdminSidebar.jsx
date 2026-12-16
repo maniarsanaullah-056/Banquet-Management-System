@@ -2,7 +2,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { Box, Divider, Drawer, List, ListItemButton, ListItemIcon, ListItemText, Typography } from '@mui/material';
 import {
   LayoutDashboard, CalendarDays, BookOpen, Clock, CheckCircle2, XCircle, BadgeCheck,
-  Building2, Users, CreditCard, FileText, Wallet, BarChart3, Settings,
+  Building2, Users, Inbox, CreditCard, FileText, Wallet, BarChart3, Settings,
 } from 'lucide-react';
 
 const drawerWidth = 280;
@@ -18,6 +18,7 @@ const navItems = [
   { label: 'Completed Events', to: '/admin/bookings?status=completed', match: '/admin/bookings', status: 'completed', icon: BadgeCheck },
   { label: 'Hall Management', to: '/admin/halls', icon: Building2 },
   { label: 'Customers', to: '/admin/customers', icon: Users },
+  { label: 'Customer Inbox', to: '/admin/inbox', icon: Inbox },
   { label: 'Payments', to: '/admin/payments', icon: CreditCard },
   { label: 'Invoices & Receipts', to: '/admin/invoices', icon: FileText },
   { label: 'Expenses', to: '/admin/expenses', icon: Wallet },

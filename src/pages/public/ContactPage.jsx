@@ -1,28 +1,31 @@
 import { useState } from 'react';
 import { Box, Button, Card, CardContent, Container, Grid, Stack, TextField, Typography, Alert } from '@mui/material';
 import { MapPin, Phone, Mail, Clock, Send } from 'lucide-react';
-import { useNotification } from '../../context/NotificationContext';
+import FeedbackForm from '../../components/common/FeedbackForm';
+import { submitCustomerEntry } from '../../services/customerInbox';
+
+const initial = { name: '', phone: '', email: '', message: '' };
 
 export default function ContactPage() {
-  const { notify } = useNotification();
-  const [form, setForm] = useState({ name: '', phone: '', email: '', message: '' });
-  const [sent, setSent] = useState(false);
+  const [form, setForm] = useState(initial);
+  const [status, setStatus] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.name.trim() || !form.phone.trim() || !form.message.trim()) {
-      notify('Please fill in name, phone, and message.', 'error');
-      return;
+    setStatus(null);
+    setSubmitting(true);
+    try {
+      await submitCustomerEntry('messages', form);
+      setForm(initial);
+      setStatus({ severity: 'success', message: 'Your message was sent to the banquet team.' });
+    } catch (error) {
+      setStatus({ severity: 'error', message: error.message });
+    } finally {
+      setSubmitting(false);
     }
-    // Frontend-only demo: no backend. We store message locally for demo.
-    const messages = JSON.parse(localStorage.getItem('banquet_contact_messages') || '[]');
-    messages.push({ ...form, id: Date.now(), createdAt: new Date().toISOString() });
-    localStorage.setItem('banquet_contact_messages', JSON.stringify(messages));
-    setSent(true);
-    setForm({ name: '', phone: '', email: '', message: '' });
-    notify('Message sent. We will get back to you soon.', 'success');
   };
 
   const info = [
@@ -66,29 +69,32 @@ export default function ContactPage() {
             </Stack>
           </Grid>
           <Grid size={{ xs: 12, md: 7 }}>
-            <Card>
-              <CardContent sx={{ p: { xs: 3, md: 4 } }}>
-                <Typography variant="h5" sx={{ fontWeight: 700, mb: 2.5 }}>Send a Message</Typography>
-                {sent && <Alert severity="success" sx={{ mb: 2.5 }}>Your message has been saved locally (demo). For a real system, this would be sent to the team.</Alert>}
-                <Box component="form" onSubmit={handleSubmit} noValidate>
-                  <Grid container spacing={2.5}>
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                      <TextField fullWidth label="Your Name *" name="name" value={form.name} onChange={handleChange} />
+            <Stack spacing={3}>
+              <Card>
+                <CardContent sx={{ p: { xs: 3, md: 4 } }}>
+                  <Typography variant="h5" sx={{ fontWeight: 700, mb: 2.5 }}>Send a Message</Typography>
+                  {status && <Alert severity={status.severity} sx={{ mb: 2.5 }}>{status.message}</Alert>}
+                  <Box component="form" onSubmit={handleSubmit}>
+                    <Grid container spacing={2.5}>
+                      <Grid size={{ xs: 12, sm: 6 }}>
+                        <TextField fullWidth required label="Your Name" name="name" slotProps={{ htmlInput: { maxLength: 120 } }} value={form.name} onChange={handleChange} />
+                      </Grid>
+                      <Grid size={{ xs: 12, sm: 6 }}>
+                        <TextField fullWidth required type="tel" label="Phone Number" name="phone" slotProps={{ htmlInput: { maxLength: 40 } }} value={form.phone} onChange={handleChange} />
+                      </Grid>
+                      <Grid size={{ xs: 12 }}>
+                        <TextField fullWidth type="email" label="Email (optional)" name="email" slotProps={{ htmlInput: { maxLength: 254 } }} value={form.email} onChange={handleChange} />
+                      </Grid>
+                      <Grid size={{ xs: 12 }}>
+                        <TextField fullWidth required label="Message" name="message" slotProps={{ htmlInput: { maxLength: 2000 } }} value={form.message} onChange={handleChange} multiline minRows={5} />
+                      </Grid>
                     </Grid>
-                    <Grid size={{ xs: 12, sm: 6 }}>
-                      <TextField fullWidth label="Phone Number *" name="phone" value={form.phone} onChange={handleChange} />
-                    </Grid>
-                    <Grid size={{ xs: 12 }}>
-                      <TextField fullWidth label="Email (optional)" name="email" value={form.email} onChange={handleChange} />
-                    </Grid>
-                    <Grid size={{ xs: 12 }}>
-                      <TextField fullWidth label="Message *" name="message" value={form.message} onChange={handleChange} multiline minRows={5} />
-                    </Grid>
-                  </Grid>
-                  <Button type="submit" variant="contained" size="large" sx={{ mt: 3 }} startIcon={<Send size={18} />}>Send Message</Button>
-                </Box>
-              </CardContent>
-            </Card>
+                    <Button type="submit" variant="contained" size="large" sx={{ mt: 3 }} startIcon={<Send size={18} />} disabled={submitting}>{submitting ? 'Sending…' : 'Send Message'}</Button>
+                  </Box>
+                </CardContent>
+              </Card>
+              <FeedbackForm />
+            </Stack>
           </Grid>
         </Grid>
       </Container>

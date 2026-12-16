@@ -11,6 +11,7 @@ const titles = {
   '/admin/bookings': 'Bookings',
   '/admin/halls': 'Hall Management',
   '/admin/customers': 'Customers',
+  '/admin/inbox': 'Customer Inbox',
   '/admin/payments': 'Payments',
   '/admin/invoices': 'Invoices & Receipts',
   '/admin/expenses': 'Expenses',

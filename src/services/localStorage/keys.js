@@ -6,6 +6,7 @@ export const STORAGE_KEYS = {
   CUSTOMERS: 'banquet_customers',
   PAYMENTS: 'banquet_payments',
   EXPENSES: 'banquet_expenses',
+  CONTACT_MESSAGES: 'banquet_contact_messages',
   SETTINGS: 'banquet_settings',
   META: 'banquet_meta',
 };
