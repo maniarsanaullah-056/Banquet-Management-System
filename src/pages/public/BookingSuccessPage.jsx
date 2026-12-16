@@ -1,15 +1,13 @@
 import { useParams, Link as RouterLink, useLocation } from 'react-router-dom';
 import { Box, Button, Card, CardContent, Container, Divider, Stack, Typography } from '@mui/material';
 import { CheckCircle2, CalendarDays, Search, Home } from 'lucide-react';
-import { useData } from '../../context/DataContext';
 import { formatCurrency, formatDate, formatTime } from '../../utils/formatters';
 import StatusChip from '../../components/common/StatusChip';
 
 export default function BookingSuccessPage() {
   const { reference } = useParams();
   const location = useLocation();
-  const { bookings } = useData();
-  const booking = location.state?.booking || bookings.find((b) => b.reference === reference);
+  const booking = location.state?.booking?.reference === reference ? location.state.booking : null;
 
   return (
     <Container maxWidth="md" sx={{ py: { xs: 6, md: 10 } }}>
@@ -58,7 +56,7 @@ export default function BookingSuccessPage() {
 
           <Divider sx={{ my: 3 }} />
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} justifyContent="center">
-            <Button component={RouterLink} to={`/booking-status?ref=${encodeURIComponent(reference || '')}${booking?.phone ? `&phone=${encodeURIComponent(booking.phone)}` : ''}`} variant="contained" startIcon={<Search size={18} />}>Track Booking</Button>
+            <Button component={RouterLink} to={`/booking-status?ref=${encodeURIComponent(reference || '')}`} variant="contained" startIcon={<Search size={18} />}>Track Booking</Button>
             <Button component={RouterLink} to="/booking" variant="outlined" startIcon={<CalendarDays size={18} />}>Book Another Event</Button>
             <Button component={RouterLink} to="/" variant="text" startIcon={<Home size={18} />}>Go Home</Button>
           </Stack>

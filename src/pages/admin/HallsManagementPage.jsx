@@ -21,7 +21,7 @@ const toLines = (text = '') => text.split(',').map((s) => s.trim()).filter(Boole
 const fromLines = (arr = []) => Array.isArray(arr) ? arr.join(', ') : '';
 
 export default function HallsManagementPage() {
-  const { halls, addHall, updateHall, deleteHall, toggleHallActive } = useData();
+  const { halls, addHall, updateHall, deleteHall } = useData();
   const { notify } = useNotification();
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -66,8 +66,8 @@ export default function HallsManagementPage() {
   const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 1.5 * 1024 * 1024) {
-      notify('Image is too large. Please use an image under 1.5 MB.', 'warning');
+    if (file.size > 1024 * 1024) {
+      notify('Image is too large. Please use an image under 1 MB.', 'warning');
       return;
     }
     const reader = new FileReader();
@@ -75,7 +75,7 @@ export default function HallsManagementPage() {
     reader.readAsDataURL(file);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const payload = {
       ...form,
       capacity: Number(form.capacity),
@@ -89,7 +89,7 @@ export default function HallsManagementPage() {
       seatingArrangements: toLines(form.seatingArrangementsText),
     };
     if (!payload.image) payload.image = 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=1200&q=80&auto=format&fit=crop';
-    if (!payload.gallery.length) payload.gallery = [payload.image];
+    if (!payload.gallery.length && !payload.image.startsWith('data:')) payload.gallery = [payload.image];
 
     const { valid, errors: next } = validateHall(payload);
     setErrors(next);
@@ -97,10 +97,10 @@ export default function HallsManagementPage() {
 
     try {
       if (editing) {
-        updateHall(editing.id, payload);
+        await updateHall(editing.id, payload);
         notify('Hall updated successfully.');
       } else {
-        addHall(payload);
+        await addHall(payload);
         notify('Hall added successfully.');
       }
       setOpen(false);
@@ -109,10 +109,10 @@ export default function HallsManagementPage() {
     }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!confirm.hall) return;
     try {
-      deleteHall(confirm.hall.id);
+      await deleteHall(confirm.hall.id);
       notify('Hall deleted.');
     } catch (err) {
       notify(err.message || 'Failed to delete hall.', 'error');
@@ -163,7 +163,7 @@ export default function HallsManagementPage() {
                     {(hall.facilities || []).length > 3 && <Chip label={`+${hall.facilities.length - 3}`} size="small" variant="outlined" />}
                   </Stack>
                   <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 2, pt: 2, borderTop: '1px solid', borderColor: 'divider' }}>
-                    <FormControlLabel control={<Switch checked={hall.isActive !== false} onChange={() => { toggleHallActive(hall.id); notify(`Hall ${hall.isActive ? 'deactivated' : 'activated'}.`); }} />} label={<Typography variant="body2">{hall.isActive ? 'Active' : 'Inactive'}</Typography>} />
+                    <FormControlLabel control={<Switch checked={hall.isActive !== false} onChange={() => updateHall(hall.id, { isActive: !hall.isActive }).catch((error) => notify(error.message, 'error'))} />} label={<Typography variant="body2">{hall.isActive ? 'Active' : 'Inactive'}</Typography>} />
                     <Stack direction="row" spacing={0.5}>
                       <Tooltip title="Edit"><IconButton onClick={() => openEdit(hall)} color="primary"><Pencil size={18} /></IconButton></Tooltip>
                       <Tooltip title="Delete"><IconButton onClick={() => setConfirm({ open: true, hall })} color="error"><Trash2 size={18} /></IconButton></Tooltip>

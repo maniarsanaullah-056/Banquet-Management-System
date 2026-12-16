@@ -4,7 +4,7 @@ import {
   Box, Button, Card, CardContent, Dialog, DialogActions, DialogContent, DialogTitle, Grid, IconButton, InputAdornment,
   MenuItem, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography, TablePagination,
 } from '@mui/material';
-import { Search, Eye, Pencil, CheckCircle2, XCircle, BadgeCheck, Trash2, Plus } from 'lucide-react';
+import { Search, Eye, Pencil, CheckCircle2, XCircle, BadgeCheck, Trash2, Plus, RefreshCw } from 'lucide-react';
 import dayjs from 'dayjs';
 import { useData } from '../../context/DataContext';
 import { useNotification } from '../../context/NotificationContext';
@@ -20,7 +20,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 const statusOptions = ['all', 'pending', 'confirmed', 'cancelled', 'completed'];
 
 export default function BookingsPage() {
-  const { bookings, halls, payments, updateBooking, updateBookingStatus, deleteBooking, addBooking } = useData();
+  const { bookings, halls, payments, updateBooking, updateBookingStatus, deleteBooking, addBooking, refresh } = useData();
   const { notify } = useNotification();
   const [searchParams, setSearchParams] = useSearchParams();
   const [q, setQ] = useState('');
@@ -30,8 +30,20 @@ export default function BookingsPage() {
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [view, setView] = useState(null);
   const [edit, setEdit] = useState(null);
+  const [working, setWorking] = useState(false);
   const [errors, setErrors] = useState({});
   const [confirm, setConfirm] = useState({ open: false, action: null, booking: null });
+
+  useEffect(() => {
+    void refresh();
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 15_000);
+    const onFocus = () => void refresh();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [refresh]);
 
   useEffect(() => {
     const s = searchParams.get('status') || 'all';
@@ -67,37 +79,42 @@ export default function BookingsPage() {
     setErrors({});
   };
 
-  const saveEdit = () => {
+  const saveEdit = async () => {
     const hall = halls.find((h) => h.id === edit.hallId);
-    const { valid, errors: next } = validateBooking(edit, { hall, bookings, ignoreId: edit.isNew ? null : edit.id });
+    const { valid, errors: next } = validateBooking(edit, { hall, bookings: edit.status === 'confirmed' ? bookings : [], ignoreId: edit.isNew ? null : edit.id });
     setErrors(next);
-    if (!valid) return;
+    if (!valid || working) return;
+    setWorking(true);
     try {
       if (edit.isNew) {
-        addBooking(edit);
+        await addBooking(edit);
         notify('Booking created.');
       } else {
-        updateBooking(edit.id, edit);
+        await updateBooking(edit.id, edit);
         notify('Booking updated.');
       }
       setEdit(null);
     } catch (err) {
       notify(err.message || 'Failed to save booking.', 'error');
+    } finally {
+      setWorking(false);
     }
   };
 
-  const doAction = () => {
+  const doAction = async () => {
     const { action, booking } = confirm;
-    if (!action || !booking) return;
+    if (!action || !booking || working) return;
+    setWorking(true);
     try {
-      if (action === 'confirm') updateBookingStatus(booking.id, 'confirmed');
-      if (action === 'cancel') updateBookingStatus(booking.id, 'cancelled');
-      if (action === 'complete') updateBookingStatus(booking.id, 'completed');
-      if (action === 'delete') deleteBooking(booking.id);
+      if (action === 'confirm') await updateBookingStatus(booking.id, 'confirmed');
+      if (action === 'cancel') await updateBookingStatus(booking.id, 'cancelled');
+      if (action === 'complete') await updateBookingStatus(booking.id, 'completed');
+      if (action === 'delete') await deleteBooking(booking.id);
       notify(`Booking ${action === 'delete' ? 'deleted' : action + 'ed'} successfully.`);
     } catch (err) {
       notify(err.message || 'Action failed.', 'error');
     } finally {
+      setWorking(false);
       setConfirm({ open: false, action: null, booking: null });
     }
   };
@@ -106,7 +123,7 @@ export default function BookingsPage() {
     confirm: { title: 'Confirm Booking', message: 'Confirm this booking? This will reserve the time slot.', label: 'Confirm', color: 'success' },
     cancel: { title: 'Cancel Booking', message: 'Cancel this booking? The reserved time slot will be released.', label: 'Cancel Booking', color: 'error' },
     complete: { title: 'Mark as Completed', message: 'Mark this event as completed?', label: 'Mark Completed', color: 'info' },
-    delete: { title: 'Delete Booking', message: 'Delete this booking and its payment records? This cannot be undone.', label: 'Delete', color: 'error' },
+    delete: { title: 'Delete Booking', message: 'Delete this booking? Bookings with payment history can be cancelled from the list.', label: 'Delete', color: 'error' },
   };
 
   const titleMap = { all: 'All Bookings', pending: 'Pending Bookings', confirmed: 'Confirmed Bookings', cancelled: 'Cancelled Bookings', completed: 'Completed Events' };
@@ -116,7 +133,12 @@ export default function BookingsPage() {
       <PageHeader
         title={titleMap[statusFilter] || 'Bookings'}
         subtitle="Manage booking requests, confirmations, cancellations, and event completion."
-        action={<Button variant="contained" startIcon={<Plus size={18} />} onClick={openCreate}>Add Booking</Button>}
+        action={(
+          <Stack direction="row" spacing={1}>
+            <Button variant="outlined" startIcon={<RefreshCw size={17} />} onClick={refresh}>Refresh</Button>
+            <Button variant="contained" startIcon={<Plus size={18} />} onClick={openCreate}>Add Booking</Button>
+          </Stack>
+        )}
       />
 
       <Card sx={{ mb: 3 }}>
@@ -191,7 +213,7 @@ export default function BookingsPage() {
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                       <Tooltip title="View"><IconButton size="small" onClick={() => setView(b)}><Eye size={17} /></IconButton></Tooltip>
                       <Tooltip title="Edit"><IconButton size="small" onClick={() => openEdit(b)}><Pencil size={17} /></IconButton></Tooltip>
-                      {b.status === 'pending' && <Tooltip title="Confirm"><IconButton size="small" color="success" onClick={() => setConfirm({ open: true, action: 'confirm', booking: b })}><CheckCircle2 size={17} /></IconButton></Tooltip>}
+                      {b.status === 'pending' && <Tooltip title="Confirm"><IconButton size="small" color="success" aria-label="Confirm booking" onClick={() => setConfirm({ open: true, action: 'confirm', booking: b })}><CheckCircle2 size={17} /></IconButton></Tooltip>}
                       {(b.status === 'pending' || b.status === 'confirmed') && <Tooltip title="Cancel"><IconButton size="small" color="error" onClick={() => setConfirm({ open: true, action: 'cancel', booking: b })}><XCircle size={17} /></IconButton></Tooltip>}
                       {b.status === 'confirmed' && <Tooltip title="Mark Completed"><IconButton size="small" color="info" onClick={() => setConfirm({ open: true, action: 'complete', booking: b })}><BadgeCheck size={17} /></IconButton></Tooltip>}
                       <Tooltip title="Delete"><IconButton size="small" color="error" onClick={() => setConfirm({ open: true, action: 'delete', booking: b })}><Trash2 size={17} /></IconButton></Tooltip>
@@ -275,7 +297,7 @@ export default function BookingsPage() {
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setEdit(null)} color="inherit">Cancel</Button>
-          <Button onClick={saveEdit} variant="contained">Save</Button>
+          <Button onClick={saveEdit} variant="contained" disabled={working}>Save</Button>
         </DialogActions>
       </Dialog>
 
@@ -286,6 +308,7 @@ export default function BookingsPage() {
         confirmLabel={actionMeta[confirm.action]?.label || 'Confirm'}
         color={actionMeta[confirm.action]?.color || 'primary'}
         onClose={() => setConfirm({ open: false, action: null, booking: null })}
+        loading={working}
         onConfirm={doAction}
       />
     </Box>

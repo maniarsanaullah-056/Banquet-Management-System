@@ -1,21 +1,20 @@
 import { useState } from 'react';
-import { Link as RouterLink, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, Navigate, useLocation } from 'react-router-dom';
 import { Alert, Box, Button, Card, CardContent, Container, IconButton, InputAdornment, Stack, TextField, Typography } from '@mui/material';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 
 export default function AdminLoginPage() {
-  const { login, isAuthenticated } = useAuth();
+  const { login, isAuthenticated, loading: checkingSession } = useAuth();
   const { notify } = useNotification();
-  const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  if (isAuthenticated) return <Navigate to="/admin/dashboard" replace />;
+  if (isAuthenticated) return <Navigate to={location.state?.from || '/admin/dashboard'} replace />;
 
   const handleChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
@@ -30,8 +29,6 @@ export default function AdminLoginPage() {
     try {
       await login(form);
       notify('Welcome back!', 'success');
-      const dest = location.state?.from?.pathname || '/admin/dashboard';
-      navigate(dest, { replace: true });
     } catch (err) {
       setError(err.message || 'Login failed.');
     } finally {
@@ -69,7 +66,7 @@ export default function AdminLoginPage() {
                   value={form.password}
                   onChange={handleChange}
                   autoComplete="current-password"
-                  InputProps={{
+                  slotProps={{ input: {
                     endAdornment: (
                       <InputAdornment position="end">
                         <IconButton onClick={() => setShow((s) => !s)} edge="end" aria-label="toggle password visibility">
@@ -77,19 +74,13 @@ export default function AdminLoginPage() {
                         </IconButton>
                       </InputAdornment>
                     ),
-                  }}
+                  } }}
                 />
-                <Button type="submit" variant="contained" size="large" disabled={loading} startIcon={<LogIn size={18} />}>
+                <Button type="submit" variant="contained" size="large" disabled={loading || checkingSession} startIcon={<LogIn size={18} />}>
                   {loading ? 'Signing in...' : 'Sign In'}
                 </Button>
               </Stack>
             </Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 3, textAlign: 'center' }}>
-              Don’t have an admin account? <Typography component={RouterLink} to="/admin/signup" sx={{ color: 'primary.main', fontWeight: 700, textDecoration: 'none' }}>Create one</Typography>
-            </Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ mt: 2, display: 'block', textAlign: 'center' }}>
-              Demo credentials: admin@multitalent.com / Admin@123
-            </Typography>
           </CardContent>
         </Card>
         <Typography variant="body2" sx={{ textAlign: 'center', mt: 2.5 }}>

@@ -6,7 +6,7 @@ import { useData } from '../../context/DataContext';
 import { formatCurrency } from '../../utils/formatters';
 
 export default function HallsPage() {
-  const { halls } = useData();
+  const { publicHalls: halls } = useData();
   const [query, setQuery] = useState('');
   const [minCap, setMinCap] = useState('');
 

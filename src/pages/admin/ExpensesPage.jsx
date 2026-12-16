@@ -33,13 +33,13 @@ export default function ExpensesPage() {
   const openCreate = () => { setEditing(null); setForm(empty); setErrors({}); setOpen(true); };
   const openEdit = (e) => { setEditing(e); setForm({ title: e.title, category: e.category, amount: e.amount, date: e.date, description: e.description || '' }); setErrors({}); setOpen(true); };
 
-  const save = () => {
+  const save = async () => {
     const { valid, errors: next } = validateExpense(form);
     setErrors(next);
     if (!valid) return;
     try {
-      if (editing) { updateExpense(editing.id, form); notify('Expense updated.'); }
-      else { addExpense(form); notify('Expense added.'); }
+      if (editing) { await updateExpense(editing.id, form); notify('Expense updated.'); }
+      else { await addExpense(form); notify('Expense added.'); }
       setOpen(false);
     } catch (err) {
       notify(err.message || 'Failed to save expense.', 'error');
@@ -106,7 +106,15 @@ export default function ExpensesPage() {
         </DialogActions>
       </Dialog>
 
-      <ConfirmDialog open={confirm.open} title="Delete Expense" message={`Delete "${confirm.item?.title}"?`} confirmLabel="Delete" color="error" onClose={() => setConfirm({ open: false, item: null })} onConfirm={() => { deleteExpense(confirm.item.id); notify('Expense deleted.'); setConfirm({ open: false, item: null }); }} />
+      <ConfirmDialog open={confirm.open} title="Delete Expense" message={`Delete "${confirm.item?.title}"?`} confirmLabel="Delete" color="error" onClose={() => setConfirm({ open: false, item: null })} onConfirm={async () => {
+        try {
+          await deleteExpense(confirm.item.id);
+          notify('Expense deleted.');
+          setConfirm({ open: false, item: null });
+        } catch (error) {
+          notify(error.message, 'error');
+        }
+      }} />
     </Box>
   );
 }

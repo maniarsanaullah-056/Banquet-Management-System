@@ -1,19 +1,19 @@
-import { useRef, useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, Divider, Grid, Stack, TextField, Typography } from '@mui/material';
-import { Download, Upload, RotateCcw, Save, Moon, Sun } from 'lucide-react';
+import { useState } from 'react';
+import { Box, Button, Card, CardContent, Divider, Grid, Stack, TextField, Typography } from '@mui/material';
+import { Download, Save, Moon, Sun } from 'lucide-react';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { useThemeMode } from '../../context/ThemeModeContext';
 import PageHeader from '../../components/common/PageHeader';
-import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { api } from '../../services/api';
+import { storage, STORAGE_KEYS } from '../../services/localStorage';
 
 export default function SettingsPage() {
-  const { settings, updateSettings, exportBackup, importBackup, resetAllDemoData } = useData();
-  const { admin, updateAdminProfile } = useAuth();
+  const { settings, updateSettings } = useData();
+  const { admin, updateAdminProfile, changeAdminPassword } = useAuth();
   const { notify } = useNotification();
   const { mode, toggleMode } = useThemeMode();
-  const fileRef = useRef(null);
 
   const [biz, setBiz] = useState({
     businessName: settings.businessName || '',
@@ -24,63 +24,63 @@ export default function SettingsPage() {
   });
   const [profile, setProfile] = useState({ name: admin?.name || '', email: admin?.email || '', phone: admin?.phone || '' });
   const [passwords, setPasswords] = useState({ current: '', next: '', confirm: '' });
-  const [confirmReset, setConfirmReset] = useState(false);
-
-  const saveBiz = () => { updateSettings(biz); notify('Business settings saved.'); };
-  const saveProfile = () => {
-    if (!profile.name.trim() || !profile.email.trim()) return notify('Name and email are required.', 'error');
-    updateAdminProfile({ name: profile.name.trim(), email: profile.email.trim(), phone: profile.phone.trim() });
-    notify('Profile updated.');
-  };
-  const changePassword = () => {
-    if (!passwords.current || !passwords.next) return notify('Fill in all password fields.', 'error');
-    if (passwords.current !== admin?.password) return notify('Current password is incorrect.', 'error');
-    if (passwords.next.length < 6) return notify('New password must be at least 6 characters.', 'error');
-    if (passwords.next !== passwords.confirm) return notify('New passwords do not match.', 'error');
-    updateAdminProfile({ password: passwords.next });
-    setPasswords({ current: '', next: '', confirm: '' });
-    notify('Password updated.');
-  };
-
-  const handleExport = () => {
-    const data = exportBackup();
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `banquet-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    notify('Backup exported.');
-  };
-
-  const handleImport = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const saveBiz = async () => {
     try {
-      const text = await file.text();
-      const payload = JSON.parse(text);
-      importBackup(payload);
-      notify('Backup imported successfully. Reloading...');
-      setTimeout(() => window.location.reload(), 500);
-    } catch (err) {
-      notify(err.message || 'Failed to import backup.', 'error');
-    } finally {
-      e.target.value = '';
+      await updateSettings(biz);
+      notify('Business settings saved.');
+    } catch (error) {
+      notify(error.message, 'error');
     }
   };
 
-  const doReset = () => {
-    resetAllDemoData();
-    setConfirmReset(false);
-    notify('Demo data has been reset.');
-    // refresh local form from seeded settings
-    setTimeout(() => window.location.reload(), 400);
+  const saveProfile = async () => {
+    if (!profile.name.trim() || !profile.email.trim()) return notify('Name and email are required.', 'error');
+    try {
+      await updateAdminProfile({ name: profile.name.trim(), email: profile.email.trim(), phone: profile.phone.trim() });
+      notify('Profile updated.');
+    } catch (error) {
+      notify(error.message, 'error');
+    }
+  };
+
+  const changePassword = async () => {
+    if (!passwords.current || passwords.next.length < 12) return notify('Enter your current password and a new password of at least 12 characters.', 'error');
+    if (passwords.next !== passwords.confirm) return notify('New passwords do not match.', 'error');
+    try {
+      await changeAdminPassword({ currentPassword: passwords.current, newPassword: passwords.next });
+      setPasswords({ current: '', next: '', confirm: '' });
+      notify('Password updated.');
+    } catch (error) {
+      notify(error.message, 'error');
+    }
+  };
+
+  const handleExport = async (legacy = false) => {
+    try {
+      let backup;
+      if (legacy) {
+        backup = storage.exportAll();
+        delete backup.data[STORAGE_KEYS.ADMIN];
+        delete backup.data[STORAGE_KEYS.SESSION];
+      } else {
+        const [state, inbox] = await Promise.all([api('/admin/bootstrap'), api('/customer-inbox')]);
+        backup = { exportedAt: new Date().toISOString(), version: 2, data: state, inbox: inbox.entries };
+      }
+      const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `banquet-${legacy ? 'legacy' : 'server'}-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      notify('Backup exported.');
+    } catch (error) {
+      notify(error.message, 'error');
+    }
   };
 
   return (
     <Box>
-      <PageHeader title="Settings" subtitle="Manage business details, admin profile, theme, and local data backups." />
+      <PageHeader title="Settings" subtitle="Manage business details, admin profile, theme, and data exports." />
 
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, lg: 7 }}>
@@ -133,28 +133,18 @@ export default function SettingsPage() {
 
           <Card sx={{ mb: 3 }}>
             <CardContent sx={{ p: 3 }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>Backup & Restore</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Export all local data as JSON, or import a previous backup.</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>Data Exports</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Export the current server records or download older browser data for migration with the backend importer.</Typography>
               <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
-                <Button variant="outlined" startIcon={<Download size={18} />} onClick={handleExport}>Export Backup</Button>
-                <Button variant="outlined" startIcon={<Upload size={18} />} onClick={() => fileRef.current?.click()}>Import Backup</Button>
-                <input ref={fileRef} type="file" hidden accept="application/json" onChange={handleImport} />
+                <Button variant="outlined" startIcon={<Download size={18} />} onClick={() => handleExport()}>Export Server Data</Button>
+                <Button variant="outlined" startIcon={<Download size={18} />} onClick={() => handleExport(true)}>Export Old Browser Data</Button>
               </Stack>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent sx={{ p: 3 }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>Demo Data</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Reset the system to the original demo dataset. This will replace current local data.</Typography>
-              <Alert severity="warning" sx={{ mb: 2 }}>This action will overwrite halls, bookings, customers, payments, expenses, and settings on this device.</Alert>
-              <Button variant="contained" color="error" startIcon={<RotateCcw size={18} />} onClick={() => setConfirmReset(true)}>Reset Demo Data</Button>
             </CardContent>
           </Card>
         </Grid>
       </Grid>
 
-      <ConfirmDialog open={confirmReset} title="Reset Demo Data" message="This will replace all local data with the original demo data. Continue?" confirmLabel="Reset Data" color="error" onClose={() => setConfirmReset(false)} onConfirm={doReset} />
+
     </Box>
   );
 }

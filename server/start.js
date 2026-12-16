@@ -1,12 +1,13 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import { createServer, request as requestHttp } from 'node:http';
+import { request as requestHttps } from 'node:https';
 import { extname, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { createCustomerInbox } from './customerInbox.js';
 
 const root = resolve('dist');
-const inbox = createCustomerInbox();
+const target = new URL(process.env.BANQUET_API_TARGET || 'http://127.0.0.1:5000');
+const requestApi = target.protocol === 'https:' ? requestHttps : requestHttp;
 const port = Number(process.env.PORT || 4173);
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -48,5 +49,26 @@ async function serveApp(req, res) {
   }
 }
 
-createServer((req, res) => inbox(req, res, () => serveApp(req, res)))
-  .listen(port, () => console.log(`Banquet is listening on port ${port}.`));
+function proxyApi(req, res) {
+  const upstream = requestApi(target, {
+    method: req.method,
+    path: req.url,
+    headers: { ...req.headers, host: target.host },
+  }, (response) => {
+    res.writeHead(response.statusCode, response.headers);
+    response.pipe(res);
+  });
+  upstream.setTimeout(15_000, () => upstream.destroy(new Error('API timeout')));
+  upstream.on('error', () => {
+    if (res.headersSent) return res.destroy();
+    res.writeHead(502, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({ error: 'The Banquet API is unavailable. Check the backend server.' }));
+  });
+  res.on('close', () => upstream.destroy());
+  req.pipe(upstream);
+}
+
+createServer((req, res) => {
+  if (req.url?.startsWith('/api/')) return proxyApi(req, res);
+  return serveApp(req, res);
+}).listen(port, () => console.log(`Banquet is listening on port ${port}.`));
