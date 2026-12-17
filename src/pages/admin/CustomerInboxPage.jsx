@@ -114,7 +114,7 @@ export default function CustomerInboxPage() {
           {moderationError && <Alert severity="error" sx={{ mb: 2 }}>{moderationError}</Alert>}
           {moderation?.approved ? (
             <Stack spacing={2}>
-              <Typography>Only the stars and comment below become public. Remove any personal details before publishing. Leave the comment blank to publish only the rating.</Typography>
+              <Typography>Stars, the original submission date and time, and the comment below become public. A guest name appears only if the guest opted in. Remove other personal details before publishing.</Typography>
               <Rating value={moderation.entry.rating} readOnly />
               <TextField label="Public comment" multiline minRows={3} fullWidth
                 slotProps={{ htmlInput: { maxLength: 2000 } }}
