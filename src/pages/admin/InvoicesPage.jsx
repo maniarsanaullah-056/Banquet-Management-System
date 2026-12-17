@@ -1,23 +1,41 @@
-import { useMemo, useRef, useState } from 'react';
-import { Box, Button, Card, CardContent, Divider, Grid, MenuItem, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Box, Button, Card, CardContent, Divider, Grid, MenuItem, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { Printer, FileText } from 'lucide-react';
 import dayjs from 'dayjs';
 import { useData } from '../../context/DataContext';
-import { getBookingFinancials } from '../../utils/calculations';
+import { api } from '../../services/api';
 import { formatCurrency, formatDate, formatTime } from '../../utils/formatters';
 import PageHeader from '../../components/common/PageHeader';
 import StatusChip from '../../components/common/StatusChip';
 import { createInvoiceNumber } from '../../utils/id';
 
 export default function InvoicesPage() {
-  const { bookings, payments, settings } = useData();
-  const [bookingId, setBookingId] = useState(bookings[0]?.id || '');
+  const { bookings } = useData();
+  const [selectedBookingId, setBookingId] = useState('');
+  const [request, setRequest] = useState(null);
+  const [attempt, setAttempt] = useState(0);
   const [invoiceNo] = useState(() => createInvoiceNumber());
   const printRef = useRef(null);
+  const bookingId = bookings.some((entry) => entry.id === selectedBookingId)
+    ? selectedBookingId : bookings[0]?.id || '';
 
-  const booking = useMemo(() => bookings.find((b) => b.id === bookingId) || null, [bookings, bookingId]);
-  const fin = useMemo(() => booking ? getBookingFinancials(booking, payments) : null, [booking, payments]);
-  const bookingPayments = useMemo(() => payments.filter((p) => p.bookingId === bookingId).sort((a,b) => dayjs(a.date).valueOf() - dayjs(b.date).valueOf()), [payments, bookingId]);
+  useEffect(() => {
+    if (!bookingId) return undefined;
+    const controller = new AbortController();
+    api('/admin/invoices/' + encodeURIComponent(bookingId), { signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) setRequest({ bookingId, attempt, data });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) setRequest({ bookingId, attempt, error: error.message });
+      });
+    return () => controller.abort();
+  }, [bookingId, attempt]);
+
+  const current = request?.bookingId === bookingId && request?.attempt === attempt ? request : null;
+  const { booking, financials: fin, settings } = current?.data || {};
+  const bookingPayments = useMemo(() => [...(current?.data?.payments || [])]
+    .sort((a, b) => dayjs(a.date).valueOf() - dayjs(b.date).valueOf()), [current]);
 
   const handlePrint = () => {
     if (!printRef.current) return;
@@ -66,7 +84,7 @@ export default function InvoicesPage() {
         <CardContent sx={{ p: 2.5 }}>
           <Grid container spacing={2}>
             <Grid size={{ xs: 12, md: 6 }}>
-              <TextField select fullWidth label="Select Booking" value={bookingId} onChange={(e) => setBookingId(e.target.value)}>
+              <TextField select fullWidth label="Select Booking" value={bookingId} onChange={(e) => { setRequest(null); setBookingId(e.target.value); }}>
                 {bookings.map((b) => <MenuItem key={b.id} value={b.id}>{b.reference} — {b.customerName} ({formatDate(b.eventDate)})</MenuItem>)}
               </TextField>
             </Grid>
@@ -74,8 +92,13 @@ export default function InvoicesPage() {
         </CardContent>
       </Card>
 
+      {current?.error && (
+        <Alert severity="error" sx={{ mb: 3 }} action={<Button color="inherit" onClick={() => setAttempt((value) => value + 1)}>Retry</Button>}>
+          {current.error}
+        </Alert>
+      )}
       {!booking ? (
-        <Card><CardContent sx={{ py: 6, textAlign: 'center' }}><FileText size={32} /><Typography sx={{ mt: 2 }} color="text.secondary">Select a booking to generate an invoice.</Typography></CardContent></Card>
+        <Card><CardContent sx={{ py: 6, textAlign: 'center' }}><FileText size={32} /><Typography sx={{ mt: 2 }} color="text.secondary">{!bookingId ? 'No bookings are available to invoice.' : current?.error ? 'Invoice unavailable.' : 'Loading invoice…'}</Typography></CardContent></Card>
       ) : (
         <Card>
           <CardContent sx={{ p: { xs: 2.5, md: 4 } }}>

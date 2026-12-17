@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import { Box, Button, Card, CardContent, Grid, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
-import { CalendarDays, BookOpen, Clock, CheckCircle2, XCircle, Wallet, TrendingUp, Banknote, Receipt, BadgeDollarSign } from 'lucide-react';
+import { CalendarDays, BookOpen, Clock, CheckCircle2, XCircle, Wallet, TrendingUp, Banknote, Receipt, BadgeDollarSign, RotateCcw } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, Legend } from 'recharts';
 import dayjs from 'dayjs';
 import { useData } from '../../context/DataContext';
-import { getDashboardStats, getBookingFinancials } from '../../utils/calculations';
+import { calculateNetProfit, getDashboardStats, getBookingFinancials } from '../../utils/calculations';
 import { formatCurrency, formatDate, formatTime } from '../../utils/formatters';
 import StatCard from '../../components/common/StatCard';
 import StatusChip from '../../components/common/StatusChip';
@@ -27,9 +27,10 @@ export default function DashboardPage() {
       const m = dayjs().subtract(i, 'month');
       const key = m.format('YYYY-MM');
       const label = m.format('MMM');
-      const received = payments.filter((p) => p.type !== 'refund' && dayjs(p.date).format('YYYY-MM') === key).reduce((s, p) => s + Number(p.amount || 0), 0);
-      const expense = expenses.filter((e) => dayjs(e.date).format('YYYY-MM') === key).reduce((s, e) => s + Number(e.amount || 0), 0);
-      months.push({ month: label, received, expenses: expense, profit: received - expense });
+      const monthPayments = payments.filter((p) => dayjs(p.date).format('YYYY-MM') === key);
+      const monthExpenses = expenses.filter((e) => dayjs(e.date).format('YYYY-MM') === key);
+      const { received, refunded, totalExpenses } = calculateNetProfit(monthPayments, monthExpenses);
+      months.push({ month: label, received, refunded, expenses: totalExpenses });
     }
     return months;
   }, [payments, expenses]);
@@ -53,6 +54,7 @@ export default function DashboardPage() {
     { title: 'Confirmed', value: stats.confirmedBookings, icon: <CheckCircle2 size={22} />, color: '#2E7D5B', to: '/admin/bookings?status=confirmed' },
     { title: 'Cancelled', value: stats.cancelledBookings, icon: <XCircle size={22} />, color: '#D9534F', to: '/admin/bookings?status=cancelled' },
     { title: 'Total Revenue (Received)', value: formatCurrency(stats.totalRevenue), icon: <Banknote size={22} />, color: 'primary.main', to: '/admin/payments' },
+    { title: 'Total Refunds', value: formatCurrency(stats.totalRefunds), icon: <RotateCcw size={22} />, color: '#D9534F', to: '/admin/payments' },
     { title: 'Advance Payments Received', value: formatCurrency(stats.advanceReceived), icon: <BadgeDollarSign size={22} />, color: '#2E7D5B', to: '/admin/payments' },
     { title: 'Outstanding Balance', value: formatCurrency(stats.outstandingBalance), icon: <Receipt size={22} />, color: '#D89B2B', to: '/admin/payments' },
     { title: 'Total Expenses', value: formatCurrency(stats.totalExpenses), icon: <Wallet size={22} />, color: '#D9534F', to: '/admin/expenses' },
@@ -81,8 +83,8 @@ export default function DashboardPage() {
         <Grid size={{ xs: 12, lg: 8 }}>
           <Card sx={{ height: '100%' }}>
             <CardContent sx={{ p: 3 }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>Revenue & Expenses (Last 6 Months)</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>Received payments vs recorded expenses.</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>Revenue, Refunds & Expenses (Last 6 Months)</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>Track received payments, refunds, and recorded expenses.</Typography>
               <Box sx={{ width: '100%', height: 320 }}>
                 <ResponsiveContainer>
                   <BarChart data={monthlyRevenue} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
@@ -92,6 +94,7 @@ export default function DashboardPage() {
                     <Tooltip formatter={(value) => formatCurrency(value)} />
                     <Legend />
                     <Bar dataKey="received" name="Received" fill="#7A1F3D" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="refunded" name="Refunds" fill="#D9534F" radius={[6, 6, 0, 0]} />
                     <Bar dataKey="expenses" name="Expenses" fill="#C8A96A" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
