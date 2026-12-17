@@ -5,7 +5,7 @@ import dayjs from 'dayjs';
 import isBetween from 'dayjs/plugin/isBetween';
 import { useData } from '../../context/DataContext';
 import { formatCurrency } from '../../utils/formatters';
-import { getBookingFinancials } from '../../utils/calculations';
+import { calculateNetProfit, getBookingFinancials } from '../../utils/calculations';
 import PageHeader from '../../components/common/PageHeader';
 
 dayjs.extend(isBetween);
@@ -65,11 +65,10 @@ export default function ReportsPage() {
   }, [expenses, startMs, endMs]);
 
   const kpis = useMemo(() => {
-    const received = filteredPayments.filter((p) => p.type !== 'refund').reduce((s, p) => s + Number(p.amount || 0), 0);
-    const exp = filteredExpenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const { received, refunded, totalExpenses, net } = calculateNetProfit(filteredPayments, filteredExpenses);
     const bookingValue = filteredBookings.filter((b) => b.status !== 'cancelled').reduce((s, b) => s + Number(b.totalAmount || 0), 0);
     const outstanding = filteredBookings.filter((b) => b.status !== 'cancelled').reduce((s, b) => s + getBookingFinancials(b, payments).remaining, 0);
-    return { received, expenses: exp, profit: received - exp, bookingValue, outstanding, bookings: filteredBookings.length };
+    return { received, refunded, expenses: totalExpenses, profit: net, bookingValue, outstanding, bookings: filteredBookings.length };
   }, [filteredBookings, filteredPayments, filteredExpenses, payments]);
 
   const monthlyBookings = useMemo(() => {
@@ -92,23 +91,14 @@ export default function ReportsPage() {
   }, [filteredBookings]);
 
   const monthlyRevenue = useMemo(() => {
-    const map = {};
-    filteredPayments.filter((p) => p.type !== 'refund').forEach((p) => {
-      const k = dayjs(p.date).format('YYYY-MM');
-      map[k] = (map[k] || 0) + Number(p.amount || 0);
-    });
-    filteredExpenses.forEach((e) => {
-      const k = dayjs(e.date).format('YYYY-MM');
-      if (!map[k]) map[k] = 0;
-    });
-    // build combined
     const keys = new Set();
     filteredPayments.forEach((p) => keys.add(dayjs(p.date).format('YYYY-MM')));
     filteredExpenses.forEach((e) => keys.add(dayjs(e.date).format('YYYY-MM')));
     return [...keys].sort().map((k) => {
-      const received = filteredPayments.filter((p) => p.type !== 'refund' && dayjs(p.date).format('YYYY-MM') === k).reduce((s, p) => s + Number(p.amount || 0), 0);
-      const exp = filteredExpenses.filter((e) => dayjs(e.date).format('YYYY-MM') === k).reduce((s, e) => s + Number(e.amount || 0), 0);
-      return { month: dayjs(k + '-01').format('MMM YY'), received, expenses: exp, profit: received - exp };
+      const monthPayments = filteredPayments.filter((p) => dayjs(p.date).format('YYYY-MM') === k);
+      const monthExpenses = filteredExpenses.filter((e) => dayjs(e.date).format('YYYY-MM') === k);
+      const { received, refunded, totalExpenses, net } = calculateNetProfit(monthPayments, monthExpenses);
+      return { month: dayjs(k + '-01').format('MMM YY'), received, refunded, expenses: totalExpenses, profit: net };
     });
   }, [filteredPayments, filteredExpenses]);
 
@@ -171,6 +161,7 @@ export default function ReportsPage() {
           { label: 'Booking Value', value: formatCurrency(kpis.bookingValue) },
           { label: 'Received Payments', value: formatCurrency(kpis.received) },
           { label: 'Outstanding Balance', value: formatCurrency(kpis.outstanding) },
+          { label: 'Total Refunds', value: formatCurrency(kpis.refunded) },
           { label: 'Expenses', value: formatCurrency(kpis.expenses) },
           { label: 'Net Profit', value: formatCurrency(kpis.profit) },
           { label: 'Bookings', value: kpis.bookings },
@@ -207,10 +198,10 @@ export default function ReportsPage() {
           </Grid>
           <Grid size={{ xs: 12, lg: 8 }}>
             <Card sx={{ height: '100%' }}><CardContent sx={{ p: 3 }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Revenue, Expenses & Profit</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Revenue, Refunds, Expenses & Profit</Typography>
               <Box sx={{ width: '100%', height: 320 }}>
                 {monthlyRevenue.length === 0 ? <Typography color="text.secondary">No data.</Typography> : (
-                  <ResponsiveContainer><BarChart data={monthlyRevenue}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="month" /><YAxis tickFormatter={(v) => v >= 1000 ? `${Math.round(v/1000)}k` : v} /><Tooltip formatter={(v) => formatCurrency(v)} /><Legend /><Bar dataKey="received" name="Received" fill="#2E7D5B" radius={[6,6,0,0]} /><Bar dataKey="expenses" name="Expenses" fill="#D9534F" radius={[6,6,0,0]} /><Bar dataKey="profit" name="Profit" fill="#C8A96A" radius={[6,6,0,0]} /></BarChart></ResponsiveContainer>
+                  <ResponsiveContainer><BarChart data={monthlyRevenue}><CartesianGrid strokeDasharray="3 3" vertical={false} /><XAxis dataKey="month" /><YAxis tickFormatter={(v) => v >= 1000 ? `${Math.round(v/1000)}k` : v} /><Tooltip formatter={(v) => formatCurrency(v)} /><Legend /><Bar dataKey="received" name="Received" fill="#2E7D5B" radius={[6,6,0,0]} /><Bar dataKey="refunded" name="Refunds" fill="#8E5AA7" radius={[6,6,0,0]} /><Bar dataKey="expenses" name="Expenses" fill="#D9534F" radius={[6,6,0,0]} /><Bar dataKey="profit" name="Profit" fill="#C8A96A" radius={[6,6,0,0]} /></BarChart></ResponsiveContainer>
                 )}
               </Box>
             </CardContent></Card>
