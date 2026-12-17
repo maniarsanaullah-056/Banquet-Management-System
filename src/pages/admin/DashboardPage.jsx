@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Box, Button, Card, CardContent, Grid, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
-import { CalendarDays, BookOpen, Clock, CheckCircle2, XCircle, Wallet, TrendingUp, Banknote, Receipt, BadgeDollarSign, RotateCcw } from 'lucide-react';
+import { CalendarDays, BookOpen, Clock, CheckCircle2, XCircle, Wallet, TrendingUp, Banknote, Receipt, BadgeDollarSign, RotateCcw, ClipboardCheck } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, Legend } from 'recharts';
 import dayjs from 'dayjs';
 import { useData } from '../../context/DataContext';
@@ -53,6 +53,7 @@ export default function DashboardPage() {
     { title: 'Pending Bookings', value: stats.pendingBookings, icon: <Clock size={22} />, color: '#D89B2B', to: '/admin/bookings?status=pending' },
     { title: 'Confirmed', value: stats.confirmedBookings, icon: <CheckCircle2 size={22} />, color: '#2E7D5B', to: '/admin/bookings?status=confirmed' },
     { title: 'Cancelled', value: stats.cancelledBookings, icon: <XCircle size={22} />, color: '#D9534F', to: '/admin/bookings?status=cancelled' },
+    { title: 'Completed Bookings', value: stats.completedBookings, icon: <ClipboardCheck size={22} />, color: '#08776D', to: '/admin/bookings?status=completed' },
     { title: 'Total Revenue (Received)', value: formatCurrency(stats.totalRevenue), icon: <Banknote size={22} />, color: 'primary.main', to: '/admin/payments' },
     { title: 'Total Refunds', value: formatCurrency(stats.totalRefunds), icon: <RotateCcw size={22} />, color: '#D9534F', to: '/admin/payments' },
     { title: 'Advance Payments Received', value: formatCurrency(stats.advanceReceived), icon: <BadgeDollarSign size={22} />, color: '#2E7D5B', to: '/admin/payments' },
