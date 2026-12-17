@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, Chip, Rating, Stack, Tab, Tabs, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Rating, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { RefreshCw } from 'lucide-react';
 import EmptyState from '../../components/common/EmptyState';
 import PageHeader from '../../components/common/PageHeader';
-import { loadCustomerInbox } from '../../services/customerInbox';
+import { loadCustomerInbox, moderateReview } from '../../services/customerInbox';
 import { storage, STORAGE_KEYS } from '../../services/localStorage';
 import { formatDate } from '../../utils/formatters';
 
@@ -12,6 +12,32 @@ export default function CustomerInboxPage() {
   const [entries, setEntries] = useState(null);
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
+  const [moderation, setModeration] = useState(null);
+  const [moderationError, setModerationError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const openModeration = (entry) => {
+    setModerationError('');
+    setModeration({ entry, approved: entry.reviewStatus !== 'approved', text: entry.publicReviewText ?? entry.message ?? '' });
+  };
+
+  const saveModeration = async () => {
+    if (!moderation || saving) return;
+    setSaving(true);
+    setModerationError('');
+    try {
+      const { review } = await moderateReview(moderation.entry.id,
+        moderation.approved ? { approved: true, text: moderation.text } : { approved: false });
+      setEntries((current) => current && {
+        ...current, list: current.list.map((entry) => entry.id === review.id ? review : entry),
+      });
+      setModeration(null);
+    } catch (failure) {
+      setModerationError(failure.message || 'Could not update review visibility.');
+    } finally {
+      setSaving(false);
+    }
+  };
   const [legacy] = useState(() => storage.getCollection(STORAGE_KEYS.CONTACT_MESSAGES)
     .filter((entry) => entry && typeof entry.message === 'string')
     .map((entry) => ({ ...entry, type: 'messages', legacy: true })));
@@ -32,7 +58,7 @@ export default function CustomerInboxPage() {
 
   return (
     <Box>
-      <PageHeader title="Customer Inbox" subtitle="Read contact messages and customer ratings." />
+      <PageHeader title="Customer Inbox" subtitle="Read private messages and choose which guest reviews appear on the public website." />
       <Stack spacing={2.5}>
         <Card>
           <CardContent>
@@ -68,11 +94,41 @@ export default function CustomerInboxPage() {
               {entry.phone && <Typography variant="body2" color="text.secondary">{entry.phone}</Typography>}
               {entry.email && <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{entry.email}</Typography>}
               {entry.rating && <Rating value={entry.rating} readOnly size="small" sx={{ mt: 1 }} />}
+              {entry.type === 'feedback' && !entry.legacy && (
+                <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1} sx={{ mt: 1 }}>
+                  <Chip size="small" color={entry.reviewStatus === 'approved' ? 'success' : 'default'}
+                    label={entry.reviewStatus === 'approved' ? 'Published' : entry.reviewStatus === 'hidden' ? 'Hidden' : 'Pending approval'} />
+                  <Button size="small" onClick={() => openModeration(entry)} disabled={working}>
+                    {entry.reviewStatus === 'approved' ? 'Unpublish' : 'Approve & publish'}
+                  </Button>
+                </Stack>
+              )}
               {entry.message && <Typography sx={{ mt: 1.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{entry.message}</Typography>}
             </CardContent>
           </Card>
         ))}
       </Stack>
+      <Dialog open={Boolean(moderation)} onClose={saving ? undefined : () => setModeration(null)} fullWidth maxWidth="sm">
+        <DialogTitle>{moderation?.approved ? 'Approve and publish review' : 'Unpublish review'}</DialogTitle>
+        <DialogContent dividers>
+          {moderationError && <Alert severity="error" sx={{ mb: 2 }}>{moderationError}</Alert>}
+          {moderation?.approved ? (
+            <Stack spacing={2}>
+              <Typography>Only the stars and comment below become public. Remove any personal details before publishing. Leave the comment blank to publish only the rating.</Typography>
+              <Rating value={moderation.entry.rating} readOnly />
+              <TextField label="Public comment" multiline minRows={3} fullWidth
+                slotProps={{ htmlInput: { maxLength: 2000 } }}
+                value={moderation.text} onChange={(event) => setModeration({ ...moderation, text: event.target.value })} />
+            </Stack>
+          ) : <Typography>The review will be hidden from the website but kept in the inbox.</Typography>}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setModeration(null)} disabled={saving}>Cancel</Button>
+          <Button variant="contained" onClick={saveModeration} disabled={saving}>
+            {saving ? 'Saving…' : moderation?.approved ? 'Publish review' : 'Unpublish review'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

@@ -1,3 +1,4 @@
+import PublicReviews from '../../components/common/PublicReviews';
 import { useState } from 'react';
 import { Box, Button, Card, CardContent, Container, Grid, Stack, TextField, Typography, Alert } from '@mui/material';
 import { MapPin, Phone, Mail, Clock, Send } from 'lucide-react';
@@ -97,6 +98,10 @@ export default function ContactPage() {
             </Stack>
           </Grid>
         </Grid>
+        <Box sx={{ mt: 5 }}>
+          <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>Customer Reviews</Typography>
+          <PublicReviews />
+        </Box>
       </Container>
     </Box>
   );

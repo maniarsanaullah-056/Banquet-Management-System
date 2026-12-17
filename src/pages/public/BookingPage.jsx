@@ -1,3 +1,4 @@
+import PublicReviews from '../../components/common/PublicReviews';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -279,6 +280,10 @@ export default function BookingPage() {
             </Stack>
           </Grid>
         </Grid>
+        <Box sx={{ mt: 5 }}>
+          <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>Customer Reviews</Typography>
+          <PublicReviews />
+        </Box>
       </Container>
     </Box>
   );
