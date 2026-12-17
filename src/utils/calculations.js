@@ -77,6 +77,7 @@ export const getDashboardStats = (bookings = [], payments = [], expenses = []) =
   const pendingBookings = bookings.filter((b) => b.status === 'pending').length;
   const confirmedBookings = bookings.filter((b) => b.status === 'confirmed').length;
   const cancelledBookings = bookings.filter((b) => b.status === 'cancelled').length;
+  const completedBookings = bookings.filter((b) => b.status === 'completed').length;
   const { received, refunded, totalExpenses, net } = calculateNetProfit(payments, expenses);
   const advanceReceived = payments
     .filter((p) => p.type === 'advance')
@@ -89,6 +90,7 @@ export const getDashboardStats = (bookings = [], payments = [], expenses = []) =
     pendingBookings,
     confirmedBookings,
     cancelledBookings,
+    completedBookings,
     totalRevenue: received,
     totalRefunds: refunded,
     advanceReceived,
