@@ -5,13 +5,13 @@ import { useData } from '../../context/DataContext';
 import { formatCurrency } from '../../utils/formatters';
 import PublicReviews from '../../components/common/PublicReviews';
 
-const heroImage = 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=1800&q=80&auto=format&fit=crop';
+const heroImage = '/venue/hero.webp';
 
 const eventTypes = [
-  { title: 'Weddings', desc: 'Grand celebrations with timeless elegance.', image: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&q=80&auto=format&fit=crop' },
-  { title: 'Corporate Events', desc: 'Professional setups for meetings and seminars.', image: 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=800&q=80&auto=format&fit=crop' },
-  { title: 'Birthday Parties', desc: 'Joyful moments in a beautiful setting.', image: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?w=800&q=80&auto=format&fit=crop' },
-  { title: 'Mehndi & Mayun', desc: 'Vibrant traditions with colorful decor.', image: 'https://images.unsplash.com/photo-1583939003579-730e3918a45a?w=800&q=80&auto=format&fit=crop' },
+  { title: 'Weddings', desc: 'Grand celebrations with timeless elegance.', image: '/venue/weddings.webp' },
+  { title: 'Corporate Events', desc: 'Professional setups for meetings and seminars.', image: '/venue/corporate.webp' },
+  { title: 'Birthday Parties', desc: 'Joyful moments in a beautiful setting.', image: '/venue/birthdays.webp' },
+  { title: 'Mehndi & Mayun', desc: 'Vibrant traditions with colorful decor.', image: '/venue/mehndi.webp' },
 ];
 
 const whyUs = [
@@ -24,10 +24,10 @@ const whyUs = [
 ];
 
 const gallery = [
-  'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=900&q=80&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=900&q=80&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1478146896981-b80fe463b330?w=900&q=80&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=900&q=80&auto=format&fit=crop',
+  '/venue/hero.webp',
+  '/venue/reception.webp',
+  '/venue/tablescape.webp',
+  '/venue/interior.webp',
 ];
 
 function SectionHeading({ eyebrow, title, subtitle, align = 'center', light = false }) {
@@ -47,36 +47,59 @@ export default function HomePage() {
   return (
     <Box>
       {/* Hero */}
-      <Box sx={{ position: 'relative', minHeight: { xs: 620, md: 760 }, display: 'flex', alignItems: 'center', overflow: 'hidden' }}>
-        <Box sx={{ position: 'absolute', inset: 0, backgroundImage: `url(${heroImage})`, backgroundSize: 'cover', backgroundPosition: 'center', transform: 'scale(1.01)' }} />
-        <Box sx={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg, rgba(25,18,20,0.82) 0%, rgba(25,18,20,0.58) 45%, rgba(25,18,20,0.28) 100%)' }} />
-        <Container maxWidth="xl" sx={{ position: 'relative', py: { xs: 8, md: 10 } }}>
-          <Box sx={{ maxWidth: 760 }}>
-            <Chip label="Premium Banquet & Event Venue" sx={{ mb: 3, bgcolor: 'rgba(200,169,106,0.18)', color: '#F2DDAA', border: '1px solid rgba(200,169,106,0.35)', fontWeight: 700, backdropFilter: 'blur(6px)' }} />
-            <Typography variant="h1" sx={{ color: '#fff', fontSize: { xs: 40, sm: 54, md: 72 }, lineHeight: 1.05, mb: 2.5, fontWeight: 800 }}>
-              Where Every Celebration
-              <Box component="span" sx={{ color: '#E3C98A', display: 'block' }}>Becomes a Memory</Box>
-            </Typography>
-            <Typography sx={{ color: 'rgba(255,255,255,0.86)', fontSize: { xs: 16, md: 20 }, lineHeight: 1.8, maxWidth: 640, mb: 4 }}>
-              Maniar's-Banquet offers elegant halls, thoughtful service, and seamless planning for weddings, corporate events, and life’s most special moments.
-            </Typography>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-              <Button component={RouterLink} to="/booking" variant="contained" size="large" startIcon={<CalendarDays size={20} />} sx={{ px: 3.5, py: 1.5, fontSize: 16 }}>
-                Book Your Event
-              </Button>
-              <Button component={RouterLink} to="/halls" variant="outlined" size="large" endIcon={<ArrowRight size={18} />} sx={{ px: 3.5, py: 1.5, fontSize: 16, color: '#fff', borderColor: 'rgba(255,255,255,0.55)', '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.08)' } }}>
-                Explore Halls
-              </Button>
-            </Stack>
-            <Stack direction="row" spacing={4} sx={{ mt: 5, flexWrap: 'wrap', rowGap: 2 }}>
-              {[{ value: '3+', label: 'Elegant Halls' }, { value: '500+', label: 'Guest Capacity' }, { value: '100%', label: 'Dedicated Support' }].map((s) => (
-                <Box key={s.label}>
-                  <Typography sx={{ color: '#E3C98A', fontWeight: 800, fontSize: 28, fontFamily: '"Playfair Display", serif' }}>{s.value}</Typography>
-                  <Typography sx={{ color: 'rgba(255,255,255,0.75)', fontSize: 13, letterSpacing: '0.04em' }}>{s.label}</Typography>
+      <Box component="section" sx={{ bgcolor: '#21151D', color: '#FFF9EF', overflow: 'hidden' }}>
+        <Container maxWidth="xl">
+          <Grid container alignItems="center" spacing={{ xs: 4, md: 7 }} sx={{ py: { xs: 5, sm: 7, md: 9 } }}>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <Box sx={{ maxWidth: 650 }}>
+                <Stack direction="row" spacing={1.3} alignItems="center" sx={{ mb: { xs: 2, md: 3 } }}>
+                  <Box sx={{ width: 26, height: 1.5, bgcolor: '#DDBE81' }} />
+                  <Typography variant="overline" sx={{ color: '#E8CB93', fontWeight: 700, letterSpacing: '.16em', lineHeight: 1.4 }}>
+                    Maniar’s Banquet &amp; Events
+                  </Typography>
+                </Stack>
+                <Typography variant="h1" sx={{ fontSize: { xs: 'clamp(2.45rem, 10vw, 3.6rem)', md: 'clamp(3.45rem, 5.1vw, 5.9rem)' }, lineHeight: 1.02, letterSpacing: '-0.045em', textWrap: 'balance', mb: 2.5 }}>
+                  A beautiful setting
+                  <Box component="span" sx={{ color: '#E8CB93', display: 'block' }}>for your next celebration.</Box>
+                </Typography>
+                <Typography sx={{ color: '#E3D7DC', fontSize: { xs: '1rem', md: '1.12rem' }, lineHeight: 1.8, maxWidth: 465, mb: 3.25 }}>
+                  Find the right hall for a wedding, corporate event or family gathering, then send a booking request.
+                </Typography>
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+                  <Button component={RouterLink} to="/booking" variant="contained" size="large" startIcon={<CalendarDays size={18} />}
+                    sx={{ bgcolor: '#E8CB93', color: '#291B1F', minHeight: 50, '&:hover': { bgcolor: '#F1DDAE' } }}>
+                    Book Your Event
+                  </Button>
+                  <Button component={RouterLink} to="/halls" variant="outlined" size="large" endIcon={<ArrowRight size={17} />}
+                    sx={{ color: '#FFF9EF', borderColor: '#9A7D86', minHeight: 50, '&:hover': { borderColor: '#E8CB93', bgcolor: 'rgba(232,203,147,.08)' } }}>
+                    Explore Halls
+                  </Button>
+                </Stack>
+                <Stack direction="row" useFlexGap flexWrap="wrap" spacing={2.25} sx={{ mt: 3, pt: 2.5, borderTop: '1px solid rgba(232,203,147,.22)' }}>
+                  {[{ icon: <ShieldCheck size={17} />, label: 'Hall availability' }, { icon: <Clock size={17} />, label: 'Booking status tracking' }].map(({ icon, label }) => (
+                    <Stack key={label} direction="row" alignItems="center" spacing={0.75} sx={{ color: '#E8CB93' }}>
+                      {icon}<Typography variant="caption" sx={{ color: '#E3D7DC' }}>{label}</Typography>
+                    </Stack>
+                  ))}
+                </Stack>
+              </Box>
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }} sx={{ minWidth: 0 }}>
+              <Box component="figure" aria-label="Banquet setup inspiration" sx={{
+                position: 'relative', m: 0, minHeight: { xs: 235, sm: 330, md: 480 }, borderRadius: { xs: 4, md: 7 },
+                border: '1px solid rgba(232,203,147,.36)', overflow: 'hidden', display: 'flex', alignItems: 'flex-end',
+                backgroundColor: '#422A37',
+                backgroundImage: `linear-gradient(0deg, rgba(36,20,31,.88), transparent 44%), url(${heroImage})`,
+                backgroundSize: 'cover', backgroundPosition: '50% 50%',
+              }}>
+                <Box sx={{ position: 'absolute', inset: 10, borderRadius: 'inherit', border: '1px solid rgba(255,239,204,.26)', pointerEvents: 'none' }} />
+                <Box component="figcaption" sx={{ position: 'relative', p: { xs: 2.75, md: 4 }, textShadow: '0 2px 10px rgba(0,0,0,.6)' }}>
+                  <Typography variant="overline" sx={{ color: '#E8CB93', letterSpacing: '.15em' }}>Setup Inspiration</Typography>
+                  <Typography variant="h5" sx={{ color: '#FFF9EF' }}>Weddings, receptions &amp; more</Typography>
                 </Box>
-              ))}
-            </Stack>
-          </Box>
+              </Box>
+            </Grid>
+          </Grid>
         </Container>
       </Box>
 
@@ -85,18 +108,18 @@ export default function HomePage() {
         <Grid container spacing={5} alignItems="center">
           <Grid size={{ xs: 12, md: 6 }}>
             <Box sx={{ position: 'relative', pr: { md: 3 } }}>
-              <Box component="img" src="https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?w=1000&q=80&auto=format&fit=crop" alt="Banquet interior" sx={{ width: '100%', height: { xs: 340, md: 500 }, objectFit: 'cover', borderRadius: 4 }} />
+              <Box component="img" src="/venue/reception.webp" alt="Banquet interior inspiration" loading="lazy" sx={{ display: 'block', width: '100%', height: { xs: 340, md: 500 }, objectFit: 'cover', borderRadius: 4 }} />
               <Box sx={{ position: 'absolute', right: { xs: 16, md: 0 }, bottom: -24, bgcolor: 'primary.main', color: '#fff', p: 3, borderRadius: 3, boxShadow: 4, minWidth: 180 }}>
-                <Typography sx={{ fontFamily: '"Playfair Display", serif', fontSize: 34, fontWeight: 800, lineHeight: 1, color: 'secondary.light' }}>10+</Typography>
-                <Typography sx={{ fontSize: 14, mt: 0.5, color: 'rgba(255,255,255,0.85)' }}>Years of creating<br />beautiful moments</Typography>
+                <Typography sx={{ fontFamily: '"Playfair Display", serif', fontSize: 34, fontWeight: 800, lineHeight: 1, color: 'secondary.light' }}>Your day</Typography>
+                <Typography sx={{ fontSize: 14, mt: 0.5, color: 'rgba(255,255,255,0.85)' }}>Your guests. Your celebration.</Typography>
               </Box>
             </Box>
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
-            <Typography sx={{ color: 'secondary.dark', fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', fontSize: 12, mb: 1.2 }}>Welcome to Multi-Talent</Typography>
+            <Typography sx={{ color: 'secondary.dark', fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', fontSize: 12, mb: 1.2 }}>Welcome to Maniar’s Banquet</Typography>
             <Typography variant="h3" sx={{ fontWeight: 700, mb: 2.5, fontSize: { xs: 30, md: 44 } }}>A Venue Crafted for Grand Moments</Typography>
             <Typography color="text.secondary" sx={{ lineHeight: 1.9, mb: 2 }}>
-              From intimate gatherings to grand receptions, Multi-Talent Banquet is designed to host your most important occasions with style and comfort. Our halls combine elegant interiors, modern facilities, and a team that genuinely cares about your celebration.
+              From intimate gatherings to grand receptions, Maniar’s Banquet is designed to host your most important occasions with style and comfort. Our halls combine elegant interiors, modern facilities, and a team that genuinely cares about your celebration.
             </Typography>
             <Typography color="text.secondary" sx={{ lineHeight: 1.9, mb: 3 }}>
               Whether you are planning a wedding, a corporate event, or a family celebration, we provide the perfect setting and support to make it seamless.
@@ -207,7 +230,7 @@ export default function HomePage() {
 
       {/* CTA */}
       <Box sx={{ position: 'relative', py: { xs: 8, md: 10 }, overflow: 'hidden' }}>
-        <Box sx={{ position: 'absolute', inset: 0, backgroundImage: 'url(https://images.unsplash.com/photo-1478146896981-b80fe463b330?w=1600&q=80&auto=format&fit=crop)', backgroundSize: 'cover', backgroundPosition: 'center' }} />
+        <Box sx={{ position: 'absolute', inset: 0, backgroundImage: 'url(/venue/tablescape.webp)', backgroundSize: 'cover', backgroundPosition: 'center' }} />
         <Box sx={{ position: 'absolute', inset: 0, bgcolor: 'rgba(45, 20, 28, 0.78)' }} />
         <Container maxWidth="md" sx={{ position: 'relative', textAlign: 'center' }}>
           <Typography sx={{ color: '#E3C98A', fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', fontSize: 12, mb: 1.5 }}>Plan Your Event</Typography>

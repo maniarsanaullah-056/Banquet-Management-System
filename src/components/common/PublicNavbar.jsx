@@ -19,15 +19,17 @@ const links = [
 export default function PublicNavbar() {
   const [open, setOpen] = useState(false);
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const isMobile = useMediaQuery(theme.breakpoints.down('lg'));
   const { mode, toggleMode } = useThemeMode();
   const location = useLocation();
 
   const navButtonSx = (active) => ({
-    color: active ? 'secondary.main' : 'text.primary',
+    color: active ? (theme.palette.mode === 'dark' ? 'secondary.light' : 'primary.dark') : 'text.secondary',
+    borderRadius: 2,
+    backgroundColor: active ? (theme.palette.mode === 'dark' ? 'rgba(200,169,106,.12)' : 'rgba(122,31,61,.07)') : 'transparent',
     fontWeight: active ? 700 : 500,
     position: 'relative',
-    '&:hover': { color: 'primary.main', backgroundColor: 'transparent' },
+    '&:hover': { color: theme.palette.mode === 'dark' ? 'secondary.light' : 'primary.dark', backgroundColor: 'action.hover' },
   });
 
   return (
@@ -44,8 +46,8 @@ export default function PublicNavbar() {
         }}
       >
         <Container maxWidth="xl">
-          <Toolbar disableGutters sx={{ minHeight: { xs: 72, md: 84 }, gap: 2 }}>
-            <Box component={RouterLink} to="/" sx={{ textDecoration: 'none', color: 'inherit', display: 'flex', alignItems: 'center', gap: 1.2, mr: 2 }}>
+          <Toolbar disableGutters sx={{ minHeight: { xs: 68, sm: 74 }, gap: { xs: 1, sm: 1.5 } }}>
+            <Box component={RouterLink} to="/" sx={{ textDecoration: 'none', color: 'inherit', display: 'flex', alignItems: 'center', gap: 1.2, mr: { xs: 0, sm: 2 }, flexShrink: 0 }}>
               <Box
                 sx={{
                   width: 42, height: 42, borderRadius: '12px',
@@ -57,7 +59,7 @@ export default function PublicNavbar() {
                 M
               </Box>
               <Box>
-                <Typography sx={{ fontFamily: '"Playfair Display", serif', fontWeight: 700, fontSize: { xs: 18, md: 22 }, lineHeight: 1.1, color: 'primary.main' }}>
+                <Typography sx={{ fontFamily: '"Playfair Display", serif', fontWeight: 700, fontSize: { xs: 18, md: 22 }, lineHeight: 1.1, color: (t) => t.palette.mode === 'dark' ? 'secondary.light' : 'primary.main' }}>
                   Maniar'$
                 </Typography>
                 <Typography sx={{ fontSize: 10, letterSpacing: '0.22em', textTransform: 'uppercase', color: 'text.secondary', fontWeight: 600 }}>
@@ -98,10 +100,10 @@ export default function PublicNavbar() {
         </Container>
       </AppBar>
 
-      <Drawer anchor="right" open={open} onClose={() => setOpen(false)} PaperProps={{ sx: { width: 300, p: 2 } }}>
+      <Drawer anchor="right" open={open} onClose={() => setOpen(false)} slotProps={{ paper: { sx: { width: 'min(320px, 88vw)', p: 2.5 } } }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
           <Typography sx={{ fontFamily: '"Playfair Display", serif', fontWeight: 700, color: 'primary.main' }}>Menu</Typography>
-          <IconButton onClick={() => setOpen(false)}><X size={20} /></IconButton>
+          <IconButton onClick={() => setOpen(false)} aria-label="close menu"><X size={20} /></IconButton>
         </Stack>
         <List sx={{ p: 0 }}>
           {links.map((link) => (

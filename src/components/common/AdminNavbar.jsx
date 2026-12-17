@@ -66,7 +66,7 @@ export default function AdminNavbar({ onMenuClick }) {
       }}
     >
       <Toolbar sx={{ gap: 1.5, minHeight: 72 }}>
-        <IconButton onClick={onMenuClick} sx={{ display: { lg: 'none' }, border: '1px solid', borderColor: 'divider' }}>
+        <IconButton onClick={onMenuClick} aria-label="open admin menu" sx={{ display: { lg: 'none' }, border: '1px solid', borderColor: 'divider' }}>
           <MenuIcon size={20} />
         </IconButton>
         <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -80,7 +80,7 @@ export default function AdminNavbar({ onMenuClick }) {
           </IconButton>
         </Tooltip>
         <Tooltip title={mode === 'dark' ? 'Light mode' : 'Dark mode'}>
-          <IconButton onClick={toggleMode} sx={{ border: '1px solid', borderColor: 'divider' }}>
+          <IconButton onClick={toggleMode} aria-label="toggle theme" sx={{ border: '1px solid', borderColor: 'divider' }}>
             {mode === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </IconButton>
         </Tooltip>

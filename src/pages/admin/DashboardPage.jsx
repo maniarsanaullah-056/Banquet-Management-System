@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Box, Button, Card, CardContent, Grid, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Button, Card, CardContent, Grid, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, useTheme } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { CalendarDays, BookOpen, Clock, CheckCircle2, XCircle, Wallet, TrendingUp, Banknote, Receipt, BadgeDollarSign, RotateCcw, ClipboardCheck } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, PieChart, Pie, Cell, Legend } from 'recharts';
@@ -9,11 +9,11 @@ import { calculateNetProfit, getDashboardStats, getBookingFinancials } from '../
 import { formatCurrency, formatDate, formatTime } from '../../utils/formatters';
 import StatCard from '../../components/common/StatCard';
 import StatusChip from '../../components/common/StatusChip';
-import PageHeader from '../../components/common/PageHeader';
 
 const COLORS = ['#D89B2B', '#2E7D5B', '#D9534F', '#4A7FA7'];
 
 export default function DashboardPage() {
+  const theme = useTheme();
   const { bookings, payments, expenses } = useData();
   const stats = useMemo(() => getDashboardStats(bookings, payments, expenses), [bookings, payments, expenses]);
 
@@ -46,7 +46,7 @@ export default function DashboardPage() {
     ].filter((d) => d.value > 0);
   }, [bookings]);
 
-  const cards = [
+  const bookingCards = [
     { title: 'Total Bookings', value: stats.totalBookings, icon: <BookOpen size={22} />, color: 'primary.main', to: '/admin/bookings' },
     { title: "Today's Bookings", value: stats.todaysBookings, icon: <CalendarDays size={22} />, color: '#4A7FA7', to: '/admin/calendar' },
     { title: 'Upcoming Events', value: stats.upcomingEvents, icon: <TrendingUp size={22} />, color: '#2E7D5B', to: '/admin/bookings?status=confirmed' },
@@ -54,6 +54,8 @@ export default function DashboardPage() {
     { title: 'Confirmed', value: stats.confirmedBookings, icon: <CheckCircle2 size={22} />, color: '#2E7D5B', to: '/admin/bookings?status=confirmed' },
     { title: 'Cancelled', value: stats.cancelledBookings, icon: <XCircle size={22} />, color: '#D9534F', to: '/admin/bookings?status=cancelled' },
     { title: 'Completed Bookings', value: stats.completedBookings, icon: <ClipboardCheck size={22} />, color: '#08776D', to: '/admin/bookings?status=completed' },
+  ];
+  const financeCards = [
     { title: 'Total Revenue (Received)', value: formatCurrency(stats.totalRevenue), icon: <Banknote size={22} />, color: 'primary.main', to: '/admin/payments' },
     { title: 'Total Refunds', value: formatCurrency(stats.totalRefunds), icon: <RotateCcw size={22} />, color: '#D9534F', to: '/admin/payments' },
     { title: 'Advance Payments Received', value: formatCurrency(stats.advanceReceived), icon: <BadgeDollarSign size={22} />, color: '#2E7D5B', to: '/admin/payments' },
@@ -64,21 +66,41 @@ export default function DashboardPage() {
 
   return (
     <Box>
-      <PageHeader
-        title="Dashboard"
-        subtitle="Overview of your banquet operations, bookings, and financial performance."
-        action={<Button component={RouterLink} to="/admin/bookings" variant="contained">Manage Bookings</Button>}
-      />
+      <Box sx={{
+        mb: 3.5, p: { xs: 2.5, md: 4 }, borderRadius: 4,
+        background: 'radial-gradient(ellipse at 100% 0%, #63394A 0%, transparent 65%), #2D1D29',
+        border: '1px solid rgba(232,203,147,.22)',
+      }}>
+        <Stack spacing={2} sx={{ flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', gap: 2, '& > *': { margin: '0 !important' } }}>
+          <Box>
+            <Typography variant="overline" sx={{ color: '#E8CB93', letterSpacing: '.15em', fontWeight: 700 }}>Banquet operations</Typography>
+            <Typography component="h1" variant="h3" sx={{ color: '#FFF9EF', mt: .25 }}>Dashboard</Typography>
+            <Typography sx={{ color: '#E6D9DF', mt: 1, maxWidth: 500 }}>Track booking activity, payments, refunds and expenses.</Typography>
+          </Box>
+          <Button component={RouterLink} to="/admin/bookings" variant="contained" sx={{ bgcolor: '#E8CB93', color: '#291B1F', alignSelf: 'center', minHeight: 42, flexShrink: 0, '&:hover': { bgcolor: '#F1DDAE' } }}>
+            Manage Bookings
+          </Button>
+        </Stack>
+      </Box>
 
-      <Grid container spacing={2.5} sx={{ mb: 3 }}>
-        {cards.map((c) => (
-          <Grid key={c.title} size={{ xs: 12, sm: 6, md: 4, xl: 3 }}>
-            <Box component={RouterLink} to={c.to} sx={{ textDecoration: 'none', display: 'block', height: '100%' }}>
-              <StatCard title={c.title} value={c.value} icon={c.icon} color={c.color} />
-            </Box>
+      {[
+        { title: 'Booking overview', description: 'From new requests to completed events', cards: bookingCards },
+        { title: 'Financial overview', description: 'Payments, refunds, balances and profit', cards: financeCards },
+      ].map(({ title, description, cards }) => (
+        <Box component="section" aria-label={title} key={title} sx={{ mb: 3.5 }}>
+          <Typography component="h2" variant="h5" sx={{ fontWeight: 750 }}>{title}</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{description}</Typography>
+          <Grid container spacing={{ xs: 1.25, sm: 1.75 }}>
+            {cards.map((card) => (
+              <Grid key={card.title} size={{ xs: 6, sm: 4, lg: 3 }}>
+                <Box component={RouterLink} to={card.to} sx={{ textDecoration: 'none', display: 'block', height: '100%', borderRadius: 4 }}>
+                  <StatCard title={card.title} value={card.value} icon={card.icon} color={card.color} />
+                </Box>
+              </Grid>
+            ))}
           </Grid>
-        ))}
-      </Grid>
+        </Box>
+      ))}
 
       <Grid container spacing={3} sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, lg: 8 }}>
@@ -89,10 +111,10 @@ export default function DashboardPage() {
               <Box sx={{ width: '100%', height: 320 }}>
                 <ResponsiveContainer>
                   <BarChart data={monthlyRevenue} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="month" />
-                    <YAxis tickFormatter={(v) => v >= 1000 ? `${Math.round(v / 1000)}k` : v} />
-                    <Tooltip formatter={(value) => formatCurrency(value)} />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={theme.palette.divider} />
+                    <XAxis dataKey="month" tick={{ fill: theme.palette.text.secondary }} />
+                    <YAxis tick={{ fill: theme.palette.text.secondary }} tickFormatter={(v) => v >= 1000 ? `${Math.round(v / 1000)}k` : v} />
+                    <Tooltip contentStyle={{ backgroundColor: theme.palette.background.paper, color: theme.palette.text.primary, borderColor: theme.palette.divider }} formatter={(value) => formatCurrency(value)} />
                     <Legend />
                     <Bar dataKey="received" name="Received" fill="#7A1F3D" radius={[6, 6, 0, 0]} />
                     <Bar dataKey="refunded" name="Refunds" fill="#D9534F" radius={[6, 6, 0, 0]} />

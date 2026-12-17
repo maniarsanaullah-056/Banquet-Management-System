@@ -27,6 +27,15 @@ const initial = {
   additionalFacilities: [],
 };
 
+function BookingSectionHeading({ step, children }) {
+  return (
+    <Stack direction="row" alignItems="center" spacing={1.3} sx={{ mb: 2.5, pb: 1.25, borderBottom: '1px solid', borderColor: 'divider' }}>
+      <Box aria-hidden="true" sx={{ width: 32, height: 32, display: 'grid', placeItems: 'center', borderRadius: 2, bgcolor: (t) => t.palette.mode === 'dark' ? 'rgba(200,169,106,.16)' : '#F4E6D2', color: (t) => t.palette.mode === 'dark' ? 'secondary.light' : 'primary.dark', fontWeight: 800, fontSize: '.72rem' }}>{step}</Box>
+      <Typography component="h2" variant="h6">{children}</Typography>
+    </Stack>
+  );
+}
+
 export default function BookingPage() {
   const { publicHalls: halls, dataLoading, dataError, requestBooking } = useData();
   const { notify } = useNotification();
@@ -111,12 +120,12 @@ export default function BookingPage() {
 
   return (
     <Box>
-      <Box sx={{ py: { xs: 7, md: 9 }, bgcolor: (t) => t.palette.mode === 'dark' ? 'rgba(200,169,106,0.06)' : '#F6F1EC', borderBottom: '1px solid', borderColor: 'divider' }}>
+      <Box sx={{ py: { xs: 4, md: 6 }, color: '#FFF9EF', background: 'radial-gradient(ellipse at 100% 0%, #63394A 0%, transparent 68%), #2D1D29' }}>
         <Container maxWidth="xl">
-          <Typography sx={{ color: 'secondary.dark', fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', fontSize: 12, mb: 1.2 }}>Book Your Event</Typography>
-          <Typography variant="h2" sx={{ fontWeight: 700, fontSize: { xs: 34, md: 52 }, mb: 2 }}>Booking Request</Typography>
-          <Typography color="text.secondary" sx={{ maxWidth: 760, lineHeight: 1.9, fontSize: 17 }}>
-            Fill in your event details below. Our team will review your request and confirm your booking shortly. No account needed.
+          <Typography variant="overline" sx={{ color: '#E8CB93', fontWeight: 750, letterSpacing: '.16em' }}>Plan your event</Typography>
+          <Typography component="h1" variant="h2" sx={{ fontSize: { xs: 34, md: 54 }, lineHeight: 1.08, mb: 1.5 }}>Booking Request</Typography>
+          <Typography sx={{ color: '#E6D9DF', maxWidth: 620, lineHeight: 1.8 }}>
+            Send us your details and preferred date. Our team will confirm availability. No account needed.
           </Typography>
         </Container>
       </Box>
@@ -127,7 +136,7 @@ export default function BookingPage() {
             <Card>
               <CardContent sx={{ p: { xs: 2.5, md: 4 } }}>
                 <Box component="form" onSubmit={handleSubmit} noValidate>
-                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 2.5 }}>Your Information</Typography>
+                  <BookingSectionHeading step="01">Your Information</BookingSectionHeading>
                   <Grid container spacing={2.5}>
                     <Grid size={{ xs: 12, sm: 6 }}>
                       <TextField fullWidth label="Full Name *" name="customerName" value={form.customerName} onChange={handleChange} error={!!errors.customerName} helperText={errors.customerName} />
@@ -145,7 +154,7 @@ export default function BookingPage() {
                     </Grid>
                   </Grid>
 
-                  <Typography variant="h6" sx={{ fontWeight: 700, mt: 4, mb: 2.5 }}>Event Details</Typography>
+                  <Box sx={{ mt: 4 }}><BookingSectionHeading step="02">Event Details</BookingSectionHeading></Box>
                   <Grid container spacing={2.5}>
                     {dataError && <Grid size={12}><Alert severity="error">{dataError}</Alert></Grid>}
                     {!dataLoading && !dataError && !halls.length && <Grid size={12}><Alert severity="info">No halls are available for booking yet.</Alert></Grid>}
@@ -171,7 +180,7 @@ export default function BookingPage() {
                   {conflict && <Alert severity="warning" sx={{ mt: 2.5 }}>This hall already has a confirmed booking for the selected time slot. You can still submit a request for a different time, but this slot is not available.</Alert>}
                   {errors.conflict && <Alert severity="error" sx={{ mt: 2.5 }}>{errors.conflict}</Alert>}
 
-                  <Typography variant="h6" sx={{ fontWeight: 700, mt: 4, mb: 2.5 }}>Services & Requirements</Typography>
+                  <Box sx={{ mt: 4 }}><BookingSectionHeading step="03">Services & Requirements</BookingSectionHeading></Box>
                   <Grid container spacing={2.5}>
                     <Grid size={{ xs: 12, sm: 6 }}>
                       <TextField select fullWidth label="Food Requirements" name="foodRequirements" value={form.foodRequirements} onChange={handleChange}>
@@ -235,8 +244,8 @@ export default function BookingPage() {
           </Grid>
 
           <Grid size={{ xs: 12, lg: 4 }}>
-            <Stack spacing={3}>
-              <Card>
+            <Stack spacing={2.5}>
+              <Card variant="outlined">
                 <CardContent sx={{ p: 3 }}>
                   <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Booking Summary</Typography>
                   {selectedHall ? (

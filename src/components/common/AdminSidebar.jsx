@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from 'react-router-dom';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { Box, Divider, Drawer, List, ListItemButton, ListItemIcon, ListItemText, Typography } from '@mui/material';
 import {
   LayoutDashboard, CalendarDays, BookOpen, Clock, CheckCircle2, XCircle, BadgeCheck,
@@ -26,6 +26,12 @@ const navItems = [
   { label: 'Settings', to: '/admin/settings', icon: Settings },
 ];
 
+const navSections = [
+  { title: 'Operations', items: navItems.slice(0, 9) },
+  { title: 'Communication', items: navItems.slice(9, 10) },
+  { title: 'Finance & settings', items: navItems.slice(10) },
+];
+
 function SidebarContent({ onNavigate }) {
   const location = useLocation();
   const params = new URLSearchParams(location.search);
@@ -46,42 +52,51 @@ function SidebarContent({ onNavigate }) {
       <Box sx={{ px: 2.5, py: 2.5, display: 'flex', alignItems: 'center', gap: 1.2 }}>
         <Box sx={{ width: 42, height: 42, borderRadius: '12px', background: 'linear-gradient(135deg, #7A1F3D 0%, #C8A96A 100%)', display: 'grid', placeItems: 'center', color: '#fff', fontFamily: '"Playfair Display", serif', fontWeight: 800, fontSize: 18 }}>M</Box>
         <Box>
-          <Typography sx={{ fontFamily: '"Playfair Display", serif', fontWeight: 700, fontSize: 20, lineHeight: 1.1, color: 'primary.main' }}>Maniar'$</Typography>
+          <Typography sx={{ fontFamily: '"Playfair Display", serif', fontWeight: 700, fontSize: 20, lineHeight: 1.1, color: (t) => t.palette.mode === 'dark' ? 'secondary.light' : 'primary.main' }}>Maniar'$</Typography>
           <Typography sx={{ fontSize: 10, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'text.secondary', fontWeight: 600 }}>Admin Panel</Typography>
         </Box>
       </Box>
       <Divider />
-      <List sx={{ px: 1.5, py: 1.5, flex: 1, overflowY: 'auto' }}>
-        {navItems.map((item) => {
+      <Box sx={{ px: 1.25, py: 1.1, flex: 1, overflowY: 'auto' }}>
+        {navSections.map(({ title, items }) => (
+          <List key={title} aria-label={title} disablePadding sx={{ mb: 1.2 }}>
+            <Typography component="li" variant="overline" color="text.secondary" sx={{ listStyle: 'none', display: 'block', px: 1.5, py: .5, fontSize: '.66rem', fontWeight: 750, letterSpacing: '.13em' }}>
+              {title}
+            </Typography>
+            {items.map((item) => {
           const Icon = item.icon;
           const active = isActive(item);
           return (
             <ListItemButton
               key={item.label}
-              component={NavLink}
+              component={RouterLink}
               to={item.to}
               onClick={onNavigate}
               selected={active}
+              aria-current={active ? 'page' : undefined}
               sx={{
                 borderRadius: 2,
                 mb: 0.4,
-                py: 1,
-                color: active ? 'primary.main' : 'text.secondary',
+                py: .72,
+                minHeight: 38,
+                color: active ? 'text.primary' : 'text.secondary',
                 '&.Mui-selected': {
                   bgcolor: (t) => t.palette.mode === 'dark' ? 'rgba(200,169,106,0.12)' : 'rgba(122,31,61,0.08)',
-                  color: 'primary.main',
+                  color: (t) => t.palette.mode === 'dark' ? 'secondary.light' : 'primary.dark',
                   '&:hover': { bgcolor: (t) => t.palette.mode === 'dark' ? 'rgba(200,169,106,0.16)' : 'rgba(122,31,61,0.12)' },
                 },
               }}
             >
-              <ListItemIcon sx={{ minWidth: 38, color: active ? 'primary.main' : 'inherit' }}>
+              <ListItemIcon sx={{ minWidth: 34, color: 'inherit' }}>
                 <Icon size={19} />
               </ListItemIcon>
               <ListItemText primary={item.label} primaryTypographyProps={{ fontSize: 14, fontWeight: active ? 700 : 500 }} />
             </ListItemButton>
           );
-        })}
-      </List>
+            })}
+          </List>
+        ))}
+      </Box>
       <Divider />
       <Box sx={{ p: 2 }}>
         <Typography variant="caption" color="text.secondary">© {CURRENT_YEAR} Maniar'$ Banquet</Typography>
