@@ -1,8 +1,9 @@
-import { Box, Button, Card, CardContent, Container, Grid, Stack, Typography, Avatar, Rating, Chip } from '@mui/material';
+import { Box, Button, Card, CardContent, Container, Grid, Stack, Typography, Chip } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { CalendarDays, ArrowRight, MapPin, Users, Sparkles, ShieldCheck, Clock, UtensilsCrossed, Car, Building2, Phone } from 'lucide-react';
 import { useData } from '../../context/DataContext';
 import { formatCurrency } from '../../utils/formatters';
+import PublicReviews from '../../components/common/PublicReviews';
 
 const heroImage = 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?w=1800&q=80&auto=format&fit=crop';
 
@@ -20,12 +21,6 @@ const whyUs = [
   { icon: <ShieldCheck size={24} />, title: 'Trusted Service', desc: 'A dedicated team ensuring your event runs smoothly.' },
   { icon: <Clock size={24} />, title: 'Easy Booking', desc: 'Simple booking request process with fast confirmation.' },
   { icon: <Car size={24} />, title: 'Convenient Parking', desc: 'Spacious parking and easy access for your guests.' },
-];
-
-const testimonials = [
-  { name: 'Ayesha Khan', event: 'Wedding Reception', text: 'Multi-Talent Banquet made our wedding unforgettable. The hall was stunning and the team handled everything perfectly.', rating: 5 },
-  { name: 'Hassan Raza', event: 'Corporate Seminar', text: 'Professional setup, great sound system, and smooth coordination. Highly recommended for corporate events.', rating: 5 },
-  { name: 'Sara Malik', event: 'Birthday Party', text: 'Beautiful decor and amazing service. Our guests loved the ambiance. Will definitely book again.', rating: 5 },
 ];
 
 const gallery = [
@@ -205,28 +200,8 @@ export default function HomePage() {
       {/* Testimonials */}
       <Box sx={{ py: { xs: 7, md: 10 }, bgcolor: (t) => t.palette.mode === 'dark' ? 'rgba(200,169,106,0.06)' : '#F6F1EC' }}>
         <Container maxWidth="xl">
-          <SectionHeading eyebrow="Testimonials" title="Loved by Our Guests" subtitle="Hear from families and businesses who trusted us with their special occasions." />
-          <Grid container spacing={3}>
-            {testimonials.map((t) => (
-              <Grid key={t.name} size={{ xs: 12, md: 4 }}>
-                <Card sx={{ height: '100%', p: 1 }}>
-                  <CardContent sx={{ p: 3 }}>
-                    <Rating value={t.rating} readOnly size="small" sx={{ mb: 2 }} />
-                    <Typography color="text.secondary" sx={{ lineHeight: 1.9, mb: 3, minHeight: 96 }}>
-                      “{t.text}”
-                    </Typography>
-                    <Stack direction="row" spacing={1.5} alignItems="center">
-                      <Avatar sx={{ bgcolor: 'primary.main', fontWeight: 700 }}>{t.name.charAt(0)}</Avatar>
-                      <Box>
-                        <Typography sx={{ fontWeight: 700, fontSize: 15 }}>{t.name}</Typography>
-                        <Typography variant="caption" color="text.secondary">{t.event}</Typography>
-                      </Box>
-                    </Stack>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
+          <SectionHeading eyebrow="Guest feedback" title="Customer Reviews" subtitle="Read what guests have shared about their banquet experience." />
+          <PublicReviews limit={12} />
         </Container>
       </Box>
 

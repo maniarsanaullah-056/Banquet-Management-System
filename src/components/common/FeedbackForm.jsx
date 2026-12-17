@@ -23,7 +23,7 @@ export default function FeedbackForm() {
       await submitCustomerEntry('feedback', { ...fields, rating });
       form.reset();
       setRating(null);
-      setStatus({ severity: 'success', message: 'Thanks for sharing your feedback.' });
+      setStatus({ severity: 'success', message: 'Thanks for sharing your feedback. It will appear publicly only if approved.' });
     } catch (error) {
       setStatus({ severity: 'error', message: error.message });
     } finally {
@@ -51,7 +51,7 @@ export default function FeedbackForm() {
             {ratingError && <FormHelperText>Choose a rating from 1 to 5 stars.</FormHelperText>}
           </FormControl>
           <TextField required label="Your Name" name="name" slotProps={{ htmlInput: { maxLength: 120 } }} />
-          <TextField multiline minRows={3} label="Comments (optional)" name="message" slotProps={{ htmlInput: { maxLength: 2000 } }} />
+          <TextField multiline minRows={3} label="Comments (optional)" helperText="Approved comments and ratings may be published without your name. Do not include contact details." name="message" slotProps={{ htmlInput: { maxLength: 2000 } }} />
           <Button type="submit" variant="contained" disabled={submitting} sx={{ alignSelf: 'flex-start' }}>
             {submitting ? 'Submitting…' : 'Submit Feedback'}
           </Button>
