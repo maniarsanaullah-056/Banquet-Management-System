@@ -16,6 +16,7 @@ import PageHeader from '../../components/common/PageHeader';
 import StatusChip from '../../components/common/StatusChip';
 import EmptyState from '../../components/common/EmptyState';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import { bookingCompletionError } from '../../utils/bookingCompletion';
 
 const statusOptions = ['all', 'pending', 'confirmed', 'cancelled', 'completed'];
 
@@ -80,6 +81,16 @@ export default function BookingsPage() {
   };
 
   const saveEdit = async () => {
+    if (edit.status === 'completed') {
+      const existing = bookings.find((b) => b.id === edit.id);
+      if (existing?.status !== 'completed') {
+        const issue = bookingCompletionError(existing);
+        if (issue || existing.eventDate !== edit.eventDate) {
+          notify(issue || 'Save the new event date before marking this booking completed.', 'error');
+          return;
+        }
+      }
+    }
     const hall = halls.find((h) => h.id === edit.hallId);
     const { valid, errors: next } = validateBooking(edit, { hall, bookings: edit.status === 'confirmed' ? bookings : [], ignoreId: edit.isNew ? null : edit.id });
     setErrors(next);
@@ -104,13 +115,21 @@ export default function BookingsPage() {
   const doAction = async () => {
     const { action, booking } = confirm;
     if (!action || !booking || working) return;
+    if (action === 'complete') {
+      const issue = bookingCompletionError(booking);
+      if (issue) {
+        setConfirm({ open: false, action: null, booking: null });
+        notify(issue, 'error');
+        return;
+      }
+    }
     setWorking(true);
     try {
       if (action === 'confirm') await updateBookingStatus(booking.id, 'confirmed');
       if (action === 'cancel') await updateBookingStatus(booking.id, 'cancelled');
       if (action === 'complete') await updateBookingStatus(booking.id, 'completed');
       if (action === 'delete') await deleteBooking(booking.id);
-      notify(`Booking ${action === 'delete' ? 'deleted' : action + 'ed'} successfully.`);
+      notify(`Booking ${({ confirm: 'confirmed', cancel: 'cancelled', complete: 'completed', delete: 'deleted' })[action]} successfully.`);
     } catch (err) {
       notify(err.message || 'Action failed.', 'error');
     } finally {
@@ -215,7 +234,7 @@ export default function BookingsPage() {
                       <Tooltip title="Edit"><IconButton size="small" onClick={() => openEdit(b)}><Pencil size={17} /></IconButton></Tooltip>
                       {b.status === 'pending' && <Tooltip title="Confirm"><IconButton size="small" color="success" aria-label="Confirm booking" onClick={() => setConfirm({ open: true, action: 'confirm', booking: b })}><CheckCircle2 size={17} /></IconButton></Tooltip>}
                       {(b.status === 'pending' || b.status === 'confirmed') && <Tooltip title="Cancel"><IconButton size="small" color="error" onClick={() => setConfirm({ open: true, action: 'cancel', booking: b })}><XCircle size={17} /></IconButton></Tooltip>}
-                      {b.status === 'confirmed' && <Tooltip title="Mark Completed"><IconButton size="small" color="info" onClick={() => setConfirm({ open: true, action: 'complete', booking: b })}><BadgeCheck size={17} /></IconButton></Tooltip>}
+                      {b.status === 'confirmed' && <Tooltip title="Mark Completed"><IconButton size="small" color="info" onClick={() => { const issue = bookingCompletionError(b); if (issue) notify(issue, 'error'); else setConfirm({ open: true, action: 'complete', booking: b }); }}><BadgeCheck size={17} /></IconButton></Tooltip>}
                       <Tooltip title="Delete"><IconButton size="small" color="error" onClick={() => setConfirm({ open: true, action: 'delete', booking: b })}><Trash2 size={17} /></IconButton></Tooltip>
                     </TableCell>
                   </TableRow>

@@ -12,6 +12,8 @@ import '@fullcalendar/react/themes/classic/palette.css';
 import dayjs from 'dayjs';
 import { CalendarDays, Clock3, MapPin, User, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useData } from '../../context/DataContext';
+import { useNotification } from '../../context/NotificationContext';
+import { bookingCompletionError } from '../../utils/bookingCompletion';
 import { formatCurrency, formatDate, formatTime } from '../../utils/formatters';
 import { getBookingFinancials } from '../../utils/calculations';
 import StatusChip from '../../components/common/StatusChip';
@@ -25,7 +27,8 @@ const statusColors = {
 };
 
 // Event box colors by local calendar date (no timezone shift)
-const getEventCardStyle = (eventDate) => {
+const getEventCardStyle = (eventDate, status) => {
+  if (status === 'completed') return { bg: '#DBEAFE', text: '#1E3A8A' };
   const today = dayjs().startOf('day');
   const eventDay = dayjs(eventDate).startOf('day');
   if (!eventDay.isValid()) return { bg: '#6B7280', text: '#FFFFFF' };
@@ -36,10 +39,32 @@ const getEventCardStyle = (eventDate) => {
 };
 
 export default function CalendarPage() {
-  const { bookings, halls, payments } = useData();
+  const { bookings, halls, payments, updateBookingStatus } = useData();
+  const { notify } = useNotification();
   const calendarRef = useRef(null);
   const [hallFilter, setHallFilter] = useState('all');
-  const [selected, setSelected] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
+  const [showCompleted, setShowCompleted] = useState(true);
+  const [completing, setCompleting] = useState(false);
+  const selected = bookings.find((booking) => booking.id === selectedId) || null;
+
+  const completeEvent = async () => {
+    if (completing) return;
+    const issue = bookingCompletionError(selected);
+    if (issue) {
+      notify(issue, 'error');
+      return;
+    }
+    setCompleting(true);
+    try {
+      await updateBookingStatus(selected.id, 'completed');
+      notify('Booking completed and saved in calendar history.');
+    } catch (error) {
+      notify(error.message || 'Unable to complete this booking.', 'error');
+    } finally {
+      setCompleting(false);
+    }
+  };
   const [calendarTitle, setCalendarTitle] = useState('');
   const [currentView, setCurrentView] = useState('dayGridMonth');
 
@@ -62,13 +87,13 @@ export default function CalendarPage() {
     const total = filteredBookings.length;
     const confirmed = filteredBookings.filter((b) => b.status === 'confirmed').length;
     const pending = filteredBookings.filter((b) => b.status === 'pending').length;
-    const today = filteredBookings.filter((b) => dayjs(b.eventDate).isSame(dayjs(), 'day')).length;
+    const today = filteredBookings.filter((b) => (b.status === 'pending' || b.status === 'confirmed') && dayjs(b.eventDate).isSame(dayjs(), 'day')).length;
     return { total, confirmed, pending, today };
   }, [filteredBookings]);
 
   const events = useMemo(() => {
     return filteredBookings
-      .filter((b) => b.status !== 'cancelled') // hide cancelled from active calendar events
+      .filter((b) => b.status !== 'cancelled' && (showCompleted || b.status !== 'completed'))
       .map((b) => {
         const date = dayjs(b.eventDate);
         if (!date.isValid()) return null;
@@ -76,7 +101,7 @@ export default function CalendarPage() {
         const startTime = /^\d{2}:\d{2}$/.test(b.startTime || '') ? b.startTime : '00:00';
         const endTime = /^\d{2}:\d{2}$/.test(b.endTime || '') ? b.endTime : '23:59';
         const safeEnd = endTime > startTime ? endTime : '23:59';
-        const cardStyle = getEventCardStyle(dateStr);
+        const cardStyle = getEventCardStyle(dateStr, b.status);
 
         return {
           id: b.id,
@@ -90,7 +115,7 @@ export default function CalendarPage() {
         };
       })
       .filter(Boolean);
-  }, [filteredBookings]);
+  }, [filteredBookings, showCompleted]);
 
   return (
     <Box>
@@ -104,7 +129,7 @@ export default function CalendarPage() {
           { label: 'Total Bookings', value: stats.total, color: '#7A1F3D' },
           { label: 'Confirmed', value: stats.confirmed, color: '#2E7D5B' },
           { label: 'Pending', value: stats.pending, color: '#D89B2B' },
-          { label: "Today's Events", value: stats.today, color: '#4A7FA7' },
+          { label: "Today's Active Events", value: stats.today, color: '#4A7FA7' },
         ].map((item) => (
           <Grid key={item.label} size={{ xs: 12, sm: 6, lg: 3 }}>
             <Card sx={{ height: '100%', borderLeft: `4px solid ${item.color}` }}>
@@ -137,6 +162,7 @@ export default function CalendarPage() {
                 {[
                   { label: "Today's Event", color: '#854D0E', bg: '#FACC15' },
                   { label: 'Upcoming Event', color: '#166534', bg: '#22C55E' },
+                  { label: 'Completed', color: '#1E3A8A', bg: '#DBEAFE' },
                 ].map((item) => (
                   <Chip
                     key={item.label}
@@ -150,6 +176,9 @@ export default function CalendarPage() {
                     }}
                   />
                 ))}
+                <Button size="small" aria-pressed={showCompleted} onClick={() => setShowCompleted((value) => !value)}>
+                  {showCompleted ? 'Hide completed' : 'Show completed'}
+                </Button>
               </Stack>
             </Grid>
           </Grid>
@@ -285,7 +314,7 @@ export default function CalendarPage() {
             initialView="dayGridMonth"
             headerToolbar={false}
             events={events}
-            eventClick={(info) => setSelected(info.event.extendedProps.booking)}
+            eventClick={(info) => setSelectedId(info.event.id)}
             datesSet={(arg) => {
               setCalendarTitle(arg.view.title);
               setCurrentView(arg.view.type);
@@ -309,11 +338,11 @@ export default function CalendarPage() {
             eventContent={(arg) => {
               const booking = arg.event.extendedProps.booking;
               const textColor = arg.event.extendedProps.cardTextColor || '#FFFFFF';
-              const subTextColor = textColor === '#1F2937' ? 'rgba(31,41,55,0.85)' : 'rgba(255,255,255,0.92)';
+              const subTextColor = textColor === '#FFFFFF' ? 'rgba(255,255,255,0.92)' : textColor;
               return (
                 <Box sx={{ px: 0.5, py: 0.25, overflow: 'hidden' }}>
                   <Typography sx={{ fontSize: '0.72rem', fontWeight: 800, lineHeight: 1.2, color: textColor }} noWrap>
-                    {booking?.eventType || arg.event.title}
+                    {booking?.status === 'completed' && 'Completed · '}{booking?.eventType || arg.event.title}
                   </Typography>
                   <Typography sx={{ fontSize: '0.66rem', lineHeight: 1.2, color: subTextColor }} noWrap>
                     {booking?.customerName || ''}{booking?.startTime ? ` • ${formatTime(booking.startTime)} - ${formatTime(booking.endTime)}` : ''}
@@ -325,7 +354,7 @@ export default function CalendarPage() {
         </CardContent>
       </Card>
 
-      <Dialog open={Boolean(selected)} onClose={() => setSelected(null)} maxWidth="sm" fullWidth>
+      <Dialog open={Boolean(selected)} onClose={completing ? undefined : () => setSelectedId(null)} maxWidth="sm" fullWidth>
         <DialogTitle sx={{ fontWeight: 800, pb: 1 }}>Booking Details</DialogTitle>
         <DialogContent dividers>
           {selected && (() => {
@@ -381,7 +410,14 @@ export default function CalendarPage() {
             );
           })()}
         </DialogContent>
-        <DialogActions sx={{ px: 3, py: 2 }}><Button onClick={() => setSelected(null)} variant="contained">Close</Button></DialogActions>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button onClick={() => setSelectedId(null)} disabled={completing}>Close</Button>
+          {selected?.status === 'confirmed' && (
+            <Button onClick={completeEvent} variant="contained" disabled={completing}>
+              {completing ? 'Saving…' : 'Mark Completed'}
+            </Button>
+          )}
+        </DialogActions>
       </Dialog>
     </Box>
   );
