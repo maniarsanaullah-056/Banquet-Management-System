@@ -22,8 +22,8 @@ const getDesignTokens = (mode) => {
       primary: burgundy,
       secondary: gold,
       background: {
-        default: isDark ? '#121316' : '#FAF8F5',
-        paper: isDark ? '#1C1E23' : '#FFFFFF',
+        default: isDark ? '#151318' : '#F7F3EE',
+        paper: isDark ? '#211D25' : '#FFFDF9',
       },
       text: {
         primary: isDark ? '#F5F2EE' : '#1F1F1F',
@@ -73,6 +73,10 @@ const getDesignTokens = (mode) => {
               : 'radial-gradient(circle at top right, rgba(200,169,106,0.18), transparent 30%)',
             minHeight: '100vh',
           },
+          ':focus-visible': { outline: `2px solid ${isDark ? gold.light : burgundy.main}`, outlineOffset: 3 },
+          '@media (prefers-reduced-motion: reduce)': {
+            '*, *::before, *::after': { transitionDuration: '0.01ms !important', scrollBehavior: 'auto !important' },
+          },
           '::selection': {
             backgroundColor: alpha(burgundy.main, 0.25),
           },
@@ -82,23 +86,27 @@ const getDesignTokens = (mode) => {
         defaultProps: { disableElevation: true },
         styleOverrides: {
           root: {
-            borderRadius: 10,
-            paddingInline: 20,
+            borderRadius: 11,
+            paddingInline: 18,
             paddingBlock: 10,
           },
           containedPrimary: {
-            '&:hover': { backgroundColor: burgundy.dark },
+            backgroundColor: isDark ? '#963C5C' : burgundy.main,
+            '&:hover': { backgroundColor: isDark ? '#80314D' : burgundy.dark },
           },
         },
       },
       MuiCard: {
         styleOverrides: {
           root: {
-            borderRadius: 18,
-            border: `1px solid ${isDark ? alpha('#fff', 0.08) : alpha('#7A1F3D', 0.08)}`,
+            borderRadius: 20,
+            border: `1px solid ${isDark ? alpha('#fff', 0.12) : alpha('#7A1F3D', 0.10)}`,
             backgroundImage: 'none',
           },
         },
+      },
+      MuiDialog: {
+        styleOverrides: { paper: { borderRadius: 22, border: `1px solid ${isDark ? alpha('#fff', 0.12) : alpha(burgundy.main, 0.12)}` } },
       },
       MuiPaper: {
         styleOverrides: {
@@ -117,7 +125,8 @@ const getDesignTokens = (mode) => {
         styleOverrides: {
           root: {
             borderRadius: 10,
-            backgroundColor: isDark ? alpha('#fff', 0.02) : '#fff',
+            backgroundColor: isDark ? alpha('#fff', 0.035) : '#FFFFFF',
+            '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: isDark ? gold.light : burgundy.main },
           },
         },
       },
@@ -125,7 +134,9 @@ const getDesignTokens = (mode) => {
         styleOverrides: {
           head: {
             fontWeight: 700,
-            backgroundColor: isDark ? alpha('#C8A96A', 0.08) : alpha('#7A1F3D', 0.04),
+            fontSize: '0.76rem',
+            letterSpacing: '0.045em',
+            backgroundColor: isDark ? alpha('#C8A96A', 0.11) : alpha('#7A1F3D', 0.055),
           },
         },
       },

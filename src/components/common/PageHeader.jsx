@@ -8,7 +8,7 @@ export default function PageHeader({ title, subtitle, breadcrumbs = [], action, 
       spacing={2}
       justifyContent="space-between"
       alignItems={{ xs: 'flex-start', md: align === 'center' ? 'center' : 'flex-start' }}
-      sx={{ mb: 3 }}
+      sx={{ mb: 3, pb: 2, borderBottom: '1px solid', borderColor: 'divider' }}
     >
       <Box>
         {breadcrumbs.length > 0 && (
@@ -26,7 +26,7 @@ export default function PageHeader({ title, subtitle, breadcrumbs = [], action, 
             )}
           </Breadcrumbs>
         )}
-        <Typography variant="h4" sx={{ fontWeight: 700, lineHeight: 1.2 }}>{title}</Typography>
+        <Typography component="h1" variant="h4" sx={{ fontWeight: 750, lineHeight: 1.15 }}>{title}</Typography>
         {subtitle && <Typography color="text.secondary" sx={{ mt: 0.75, maxWidth: 720 }}>{subtitle}</Typography>}
       </Box>
       {action ? <Box sx={{ flexShrink: 0 }}>{action}</Box> : null}
