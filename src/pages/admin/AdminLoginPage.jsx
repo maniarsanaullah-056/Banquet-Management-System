@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link as RouterLink, Navigate, useLocation } from 'react-router-dom';
 import { Alert, Box, Button, Card, CardContent, Container, IconButton, InputAdornment, Stack, TextField, Typography } from '@mui/material';
-import { Eye, EyeOff, LogIn } from 'lucide-react';
+import { Eye, EyeOff, LogIn, KeyRound } from 'lucide-react';
+import { api } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 
@@ -11,6 +12,9 @@ export default function AdminLoginPage() {
   const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
   const [show, setShow] = useState(false);
+  const [recovering, setRecovering] = useState(false);
+  const [recovery, setRecovery] = useState({ code: '', newPassword: '', confirmPassword: '' });
+  const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -36,6 +40,38 @@ export default function AdminLoginPage() {
     }
   };
 
+  const toggleRecovery = () => {
+    setRecovering((value) => !value);
+    setError('');
+    setSuccess('');
+    setShow(false);
+    setForm((value) => ({ ...value, password: '' }));
+    setRecovery({ code: '', newPassword: '', confirmPassword: '' });
+  };
+
+  const handleReset = async (e) => {
+    e.preventDefault();
+    setError('');
+    if (!form.email.trim() || !/^[a-f0-9]{48}$/i.test(recovery.code.trim())) {
+      setError('Enter your admin email and the complete one-time recovery code.');
+      return;
+    }
+    if (recovery.newPassword.length < 12 || recovery.newPassword.length > 128 || recovery.newPassword !== recovery.confirmPassword) {
+      setError('Use a new password of 12–128 characters and confirm it exactly.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await api('/auth/reset-password', { method: 'POST', data: { email: form.email, code: recovery.code.trim(), newPassword: recovery.newPassword } });
+      toggleRecovery();
+      setSuccess('Password reset successfully. Sign in with your new password.');
+    } catch (err) {
+      setError(err.message || 'Password reset failed.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 2, bgcolor: (t) => t.palette.mode === 'dark' ? 'background.default' : '#F6F1EC' }}>
       <Container maxWidth="sm">
@@ -50,11 +86,25 @@ export default function AdminLoginPage() {
         </Box>
         <Card>
           <CardContent sx={{ p: { xs: 3, md: 4 } }}>
-            <Typography variant="h4" sx={{ fontWeight: 800, mb: 1, textAlign: 'center' }}>Admin Login</Typography>
+            <Typography variant="h4" sx={{ fontWeight: 800, mb: 1, textAlign: 'center' }}>{recovering ? 'Reset Admin Password' : 'Admin Login'}</Typography>
             <Typography color="text.secondary" sx={{ mb: 3, textAlign: 'center', lineHeight: 1.7 }}>
-              Sign in to manage bookings, halls, payments, and reports.
+              {recovering ? 'Use a private, one-time recovery code to set a new password.' : 'Sign in to manage bookings, halls, payments, and reports.'}
             </Typography>
+            {success && <Alert severity="success" sx={{ mb: 2.5 }}>{success}</Alert>}
             {error && <Alert severity="error" sx={{ mb: 2.5 }}>{error}</Alert>}
+            {recovering ? (
+              <Box component="form" onSubmit={handleReset} noValidate>
+                <Stack spacing={2.5}>
+                  <Alert severity="info">Ask your trusted backend administrator to generate a private recovery code. Codes expire after 15 minutes and can only be used once.</Alert>
+                  <TextField fullWidth label="Admin email" name="email" type="email" value={form.email} onChange={handleChange} autoComplete="email" required />
+                  <TextField fullWidth label="Recovery code" type="password" value={recovery.code} onChange={(e) => setRecovery((f) => ({ ...f, code: e.target.value }))} autoComplete="one-time-code" required />
+                  <TextField fullWidth label="New password" type="password" value={recovery.newPassword} onChange={(e) => setRecovery((f) => ({ ...f, newPassword: e.target.value }))} autoComplete="new-password" helperText="12–128 characters" required />
+                  <TextField fullWidth label="Confirm new password" type="password" value={recovery.confirmPassword} onChange={(e) => setRecovery((f) => ({ ...f, confirmPassword: e.target.value }))} autoComplete="new-password" required />
+                  <Button type="submit" variant="contained" size="large" disabled={loading || checkingSession} startIcon={<KeyRound size={18} />}>{loading ? 'Resetting...' : 'Reset password'}</Button>
+                  <Button onClick={toggleRecovery} disabled={loading}>Back to admin login</Button>
+                </Stack>
+              </Box>
+            ) : (
             <Box component="form" onSubmit={handleSubmit} noValidate>
               <Stack spacing={2.5}>
                 <TextField fullWidth label="Email Address" name="email" type="email" value={form.email} onChange={handleChange} autoComplete="email" />
@@ -76,11 +126,13 @@ export default function AdminLoginPage() {
                     ),
                   } }}
                 />
+                <Button type="button" onClick={toggleRecovery} disabled={loading} sx={{ alignSelf: 'flex-end', textTransform: 'none' }}>Forgot Password?</Button>
                 <Button type="submit" variant="contained" size="large" disabled={loading || checkingSession} startIcon={<LogIn size={18} />}>
                   {loading ? 'Signing in...' : 'Sign In'}
                 </Button>
               </Stack>
             </Box>
+            )}
           </CardContent>
         </Card>
         <Typography variant="body2" sx={{ textAlign: 'center', mt: 2.5 }}>
