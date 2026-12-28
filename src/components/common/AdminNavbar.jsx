@@ -65,7 +65,7 @@ export default function AdminNavbar({ onMenuClick }) {
         borderColor: 'divider',
       }}
     >
-      <Toolbar sx={{ gap: 1.5, minHeight: 72 }}>
+      <Toolbar sx={{ gap: { xs: .65, sm: 1.5 }, minHeight: { xs: 60, sm: 72 }, px: { xs: 1, sm: 2.5 } }}>
         <IconButton onClick={onMenuClick} aria-label="open admin menu" sx={{ display: { lg: 'none' }, border: '1px solid', borderColor: 'divider' }}>
           <MenuIcon size={20} />
         </IconButton>
@@ -75,7 +75,7 @@ export default function AdminNavbar({ onMenuClick }) {
         </Box>
 
         <Tooltip title="View website">
-          <IconButton component={RouterLink} to="/" target="_blank" sx={{ border: '1px solid', borderColor: 'divider' }}>
+          <IconButton component={RouterLink} to="/" target="_blank" aria-label="View website" sx={{ display: { xs: 'none', sm: 'inline-flex' }, border: '1px solid', borderColor: 'divider' }}>
             <ExternalLink size={18} />
           </IconButton>
         </Tooltip>
@@ -85,7 +85,7 @@ export default function AdminNavbar({ onMenuClick }) {
           </IconButton>
         </Tooltip>
 
-        <Stack direction="row" spacing={1} alignItems="center" onClick={(e) => setAnchorEl(e.currentTarget)} sx={{ cursor: 'pointer', ml: 0.5, p: 0.5, pr: 1, borderRadius: 2, '&:hover': { bgcolor: 'action.hover' } }}>
+        <Stack direction="row" spacing={1} alignItems="center" onClick={(e) => setAnchorEl(e.currentTarget)} sx={{ cursor: 'pointer', ml: { xs: 0, sm: .5 }, p: .5, pr: { xs: .5, sm: 1 }, borderRadius: 2.5, border: '1px solid', borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
           <Avatar sx={{ width: 38, height: 38, bgcolor: 'primary.main', fontSize: 14, fontWeight: 700 }}>{initials}</Avatar>
           <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
             <Typography variant="body2" sx={{ fontWeight: 700, lineHeight: 1.2 }}>{admin?.name || 'Admin'}</Typography>

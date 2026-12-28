@@ -16,10 +16,14 @@ const gold = {
 
 const getDesignTokens = (mode) => {
   const isDark = mode === 'dark';
+  const accent = isDark ? gold.light : burgundy.main;
+  const surfaceBorder = alpha(isDark ? gold.light : burgundy.main, isDark ? 0.22 : 0.16);
+  const surfaceShadow = isDark ? '0 8px 24px rgba(0,0,0,.28)' : '0 6px 20px rgba(82,35,49,.09)';
+  const hoverShadow = isDark ? '0 12px 35px rgba(0,0,0,.40)' : '0 12px 30px rgba(82,35,49,.15)';
   return {
     palette: {
       mode,
-      primary: burgundy,
+      primary: isDark ? { ...burgundy, main: '#D27799', light: '#E7A0B8', contrastText: '#20131C' } : burgundy,
       secondary: gold,
       background: {
         default: isDark ? '#151318' : '#F7F3EE',
@@ -72,10 +76,11 @@ const getDesignTokens = (mode) => {
               ? 'radial-gradient(circle at top right, rgba(200,169,106,0.08), transparent 35%)'
               : 'radial-gradient(circle at top right, rgba(200,169,106,0.18), transparent 30%)',
             minHeight: '100vh',
+            colorScheme: mode,
           },
           ':focus-visible': { outline: `2px solid ${isDark ? gold.light : burgundy.main}`, outlineOffset: 3 },
           '@media (prefers-reduced-motion: reduce)': {
-            '*, *::before, *::after': { transitionDuration: '0.01ms !important', scrollBehavior: 'auto !important' },
+            '*, *::before, *::after': { transitionDuration: '0.01ms !important', animationDuration: '0.01ms !important', scrollBehavior: 'auto !important' },
           },
           '::selection': {
             backgroundColor: alpha(burgundy.main, 0.25),
@@ -89,24 +94,62 @@ const getDesignTokens = (mode) => {
             borderRadius: 11,
             paddingInline: 18,
             paddingBlock: 10,
+            minHeight: 40,
+            transition: 'background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease',
+            '&:focus-visible': { outline: '2px solid ' + accent, outlineOffset: 3 },
+            '&:not(.Mui-disabled):active': { transform: 'translateY(1px)' },
           },
           containedPrimary: {
-            backgroundColor: isDark ? '#963C5C' : burgundy.main,
-            '&:hover': { backgroundColor: isDark ? '#80314D' : burgundy.dark },
+            color: '#fff',
+            backgroundColor: isDark ? '#963C5C' : '#7A1F3D',
+            border: '1px solid ' + alpha('#fff', .18),
+            boxShadow: '0 5px 14px ' + alpha('#7A1F3D', .25),
+            '&:not(.Mui-disabled):hover': { backgroundColor: isDark ? '#A94C6C' : '#5A1630', boxShadow: '0 8px 20px ' + alpha('#7A1F3D', .32), transform: 'translateY(-1px)' },
+            '&.Mui-disabled': { backgroundColor: isDark ? '#38313B' : '#E5DDE0', boxShadow: 'none' },
+          },
+          outlinedPrimary: {
+            borderColor: surfaceBorder,
+            '&:not(.Mui-disabled):hover': { borderColor: accent, boxShadow: '0 3px 12px ' + alpha(accent,.12), backgroundColor: alpha(accent,.06) },
           },
         },
       },
       MuiCard: {
         styleOverrides: {
           root: {
-            borderRadius: 20,
-            border: `1px solid ${isDark ? alpha('#fff', 0.12) : alpha('#7A1F3D', 0.10)}`,
-            backgroundImage: 'none',
+            borderRadius: 18,
+            border: '1px solid ' + surfaceBorder,
+            backgroundImage: 'linear-gradient(135deg, ' + alpha(isDark ? '#DCC48F' : '#C8A96A', isDark ? .035 : .075) + ', transparent 48%)',
+            boxShadow: surfaceShadow,
+            transition: 'border-color .2s ease, box-shadow .2s ease, transform .2s ease',
+            '@media (hover: hover)': {
+              '&:hover': { borderColor: alpha(accent,.44), boxShadow: hoverShadow },
+            },
           },
         },
       },
       MuiDialog: {
-        styleOverrides: { paper: { borderRadius: 22, border: `1px solid ${isDark ? alpha('#fff', 0.12) : alpha(burgundy.main, 0.12)}` } },
+        styleOverrides: {
+          paper: {
+            borderRadius: 20,
+            border: '1px solid ' + alpha(accent,.35),
+            boxShadow: '0 24px 80px ' + alpha('#140A10',.38),
+            maxHeight: 'calc(100dvh - 48px)',
+            overflow: 'hidden',
+            '@media (max-width: 599px)': { margin: 12, width: 'calc(100% - 24px)', maxHeight: 'calc(100dvh - 24px)', borderRadius: 16 },
+          },
+        },
+      },
+      MuiBackdrop: {
+        styleOverrides: { root: { backgroundColor: 'rgba(20,12,18,.55)', backdropFilter: 'blur(5px)' } },
+      },
+      MuiDialogTitle: {
+        styleOverrides: { root: { fontWeight: 800, padding: '20px 24px', borderBottom: '1px solid ' + surfaceBorder, background: 'linear-gradient(105deg, ' + alpha(accent,.10) + ', transparent)', flexShrink: 0, '@media (max-width: 599px)': { padding: '16px 18px' } } },
+      },
+      MuiDialogContent: {
+        styleOverrides: { root: { minHeight: 0, overflow: 'auto', padding: '22px 24px', overscrollBehavior: 'contain', scrollbarWidth: 'thin', scrollbarColor: alpha(accent,.40) + ' transparent', '@media (max-width: 599px)': { padding: '18px 16px' } } },
+      },
+      MuiDialogActions: {
+        styleOverrides: { root: { flexShrink: 0, padding: '16px 24px', gap: 8, flexWrap: 'wrap', borderTop: '1px solid ' + surfaceBorder, backgroundColor: isDark ? '#211D25' : '#FFFDF9', '& > :not(style) ~ :not(style)': { marginLeft: 0 }, '@media (max-width: 599px)': { padding: '12px 16px' } } },
       },
       MuiPaper: {
         styleOverrides: {
@@ -124,11 +167,24 @@ const getDesignTokens = (mode) => {
       MuiOutlinedInput: {
         styleOverrides: {
           root: {
-            borderRadius: 10,
-            backgroundColor: isDark ? alpha('#fff', 0.035) : '#FFFFFF',
-            '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: isDark ? gold.light : burgundy.main },
+            borderRadius: 11,
+            backgroundColor: isDark ? alpha('#fff', 0.045) : '#FFFFFF',
+            transition: 'background-color .18s ease, box-shadow .18s ease',
+            '& .MuiOutlinedInput-notchedOutline': { borderColor: surfaceBorder, transition: 'border-color .18s ease' },
+            '&:not(.Mui-disabled):not(.Mui-error):hover .MuiOutlinedInput-notchedOutline': { borderColor: alpha(accent,.65) },
+            '&.Mui-focused:not(.Mui-error)': { boxShadow: '0 0 0 3px ' + alpha(accent,.12) },
+            '&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline': { borderColor: accent, borderWidth: 2 },
           },
         },
+      },
+      MuiInputLabel: {
+        styleOverrides: { root: { fontWeight: 550, '&.Mui-focused:not(.Mui-error)': { color: accent } } },
+      },
+      MuiIconButton: {
+        styleOverrides: { root: { transition: 'background-color .18s ease, transform .18s ease', '&:not(.Mui-disabled):hover': { backgroundColor: alpha(accent,.10) } } },
+      },
+      MuiTableRow: {
+        styleOverrides: { root: { '&.MuiTableRow-hover:hover': { backgroundColor: alpha(accent,.055) } } },
       },
       MuiTableCell: {
         styleOverrides: {
