@@ -31,7 +31,7 @@ export default function HallDetailsPage() {
       <Box sx={{ py: { xs: 5, md: 7 }, bgcolor: (t) => t.palette.mode === 'dark' ? 'rgba(200,169,106,0.06)' : '#F6F1EC', borderBottom: '1px solid', borderColor: 'divider' }}>
         <Container maxWidth="xl">
           <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2, color: 'text.secondary', fontSize: 14 }}>
-            <Typography component={RouterLink} to="/" sx={{ color: 'inherit', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}>Home</Typography>
+            <Typography component={RouterLink} to="/customer" sx={{ color: 'inherit', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}>Home</Typography>
             <Typography>/</Typography>
             <Typography component={RouterLink} to="/halls" sx={{ color: 'inherit', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}>Halls</Typography>
             <Typography>/</Typography>

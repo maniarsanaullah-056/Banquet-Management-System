@@ -42,7 +42,7 @@ export default function AppRoutes() {
     <Suspense fallback={<RouteLoading />}>
     <Routes>
       <Route element={<PublicLayout />}>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/customer" element={<HomePage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/halls" element={<HallsPage />} />
         <Route path="/halls/:id" element={<HallDetailsPage />} />
