@@ -75,7 +75,7 @@ export default function AdminNavbar({ onMenuClick }) {
         </Box>
 
         <Tooltip title="View website">
-          <IconButton component={RouterLink} to="/" target="_blank" aria-label="View website" sx={{ display: { xs: 'none', sm: 'inline-flex' }, border: '1px solid', borderColor: 'divider' }}>
+          <IconButton component={RouterLink} to="/customer" target="_blank" aria-label="View website" sx={{ display: { xs: 'none', sm: 'inline-flex' }, border: '1px solid', borderColor: 'divider' }}>
             <ExternalLink size={18} />
           </IconButton>
         </Tooltip>

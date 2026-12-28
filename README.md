@@ -39,3 +39,8 @@ Run `npm run build` and then `npm start`, or serve the build with a web server t
 ## Import older records
 
 In admin **Settings**, use **Export Old Browser Data** and pass the export to the backend's legacy importer. The importer also accepts the previous SQLite inbox file.
+
+### Entry points
+- `/` - public system overview for customers and administrators; no API calls.
+- `/customer` - existing guest-facing banquet website with halls, availability, booking requests and reviews.
+- `/admin/login` - administrator sign-in and password recovery. Admin dashboard pages remain protected.

@@ -8,7 +8,7 @@ import { Menu, X, Phone, Moon, Sun, CalendarDays } from 'lucide-react';
 import { useThemeMode } from '../../context/ThemeModeContext';
 
 const links = [
-  { label: 'Home', to: '/' },
+  { label: 'Home', to: '/customer' },
   { label: 'About', to: '/about' },
   { label: 'Our Halls', to: '/halls' },
   { label: 'Facilities', to: '/facilities' },
@@ -47,7 +47,7 @@ export default function PublicNavbar() {
       >
         <Container maxWidth="xl">
           <Toolbar disableGutters sx={{ minHeight: { xs: 68, sm: 74 }, gap: { xs: 1, sm: 1.5 } }}>
-            <Box component={RouterLink} to="/" sx={{ textDecoration: 'none', color: 'inherit', display: 'flex', alignItems: 'center', gap: 1.2, mr: { xs: 0, sm: 2 }, flexShrink: 0 }}>
+            <Box component={RouterLink} to="/" aria-label="System overview" sx={{ textDecoration: 'none', color: 'inherit', display: 'flex', alignItems: 'center', gap: 1.2, mr: { xs: 0, sm: 2 }, flexShrink: 0 }}>
               <Box
                 sx={{
                   width: 42, height: 42, borderRadius: '12px',

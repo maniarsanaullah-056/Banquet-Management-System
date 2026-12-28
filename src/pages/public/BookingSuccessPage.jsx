@@ -58,7 +58,7 @@ export default function BookingSuccessPage() {
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} justifyContent="center">
             <Button component={RouterLink} to={`/booking-status?ref=${encodeURIComponent(reference || '')}`} variant="contained" startIcon={<Search size={18} />}>Track Booking</Button>
             <Button component={RouterLink} to="/booking" variant="outlined" startIcon={<CalendarDays size={18} />}>Book Another Event</Button>
-            <Button component={RouterLink} to="/" variant="text" startIcon={<Home size={18} />}>Go Home</Button>
+            <Button component={RouterLink} to="/customer" variant="text" startIcon={<Home size={18} />}>Go Home</Button>
           </Stack>
         </CardContent>
       </Card>

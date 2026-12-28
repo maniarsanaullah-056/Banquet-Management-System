@@ -5,7 +5,8 @@ import { MapPin, Phone, Mail, Clock, Globe, Camera, MessageCircle } from 'lucide
 const CURRENT_YEAR = new Date().getFullYear();
 
 const quickLinks = [
-  { label: 'Home', to: '/' },
+  { label: 'Customer Home', to: '/customer' },
+  { label: 'System Overview', to: '/' },
   { label: 'About Us', to: '/about' },
   { label: 'Our Halls', to: '/halls' },
   { label: 'Facilities', to: '/facilities' },
